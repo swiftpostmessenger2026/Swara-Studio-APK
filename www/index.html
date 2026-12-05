@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swara Studio Pro - Audio/Video Track & Pitch Studio</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #090d16; color: #f8fafc; margin: 0; padding: 12px; }
+  h2 { text-align: center; color: #38bdf8; margin: 5px 0 12px 0; font-size: 20px; }
+  .card { background: #161f33; border-radius: 12px; padding: 12px; margin-bottom: 12px; border: 1px solid #26334d; }
+  
+  /* Pitch Meter */
+  #pitchBox { text-align: center; padding: 16px 8px; border-radius: 10px; font-size: 22px; font-weight: bold; background: #1e293b; transition: 0.15s; }
+  .low { background: #ea580c !important; color: #fff; }
+  .middle { background: #eab308 !important; color: #000; }
+  .matching { background: #16a34a !important; color: #fff; box-shadow: 0 0 15px #22c55e; }
+  .sub-info { font-size: 13px; font-weight: normal; margin-top: 5px; opacity: 0.9; }
+
+  /* Video Stage */
+  .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  video { width: 100%; height: 150px; background: #000; border-radius: 8px; object-fit: cover; border: 1px solid #334155; }
+  .vid-label { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 3px; }
+
+  /* Lyrics */
+  textarea { width: 100%; height: 95px; background: #090d16; color: #fde047; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 16px; line-height: 1.5; box-sizing: border-box; }
+  
+  /* Sliders & Buttons */
+  .row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 13px; font-weight: bold; color: #cbd5e1; }
+  input[type="file"] { font-size: 12px; color: #94a3b8; max-width: 190px; }
+  input[type="range"] { width: 110px; accent-color: #38bdf8; }
+  .btn-group { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  button { padding: 11px 10px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; flex: 1; min-width: 100px; }
+  .btn-play { background: #0284c7; color: white; }
+  .btn-rec-aud { background: #dc2626; color: white; }
+  .btn-rec-vid { background: #9333ea; color: white; }
+  .btn-stop { background: #475569; color: white; }
+  #downloadLink { display: block; text-align: center; margin-top: 10px; padding: 10px; background: #14532d; color: #4ade80; border-radius: 8px; font-weight: bold; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<h2>🎬 Swara Studio Pro</h2>
+
+<!-- 1. Pitch Matcher -->
+<div class="card">
+  <div id="pitchBox">
+    <div id="statusText">పాట లేదా వీడియో లోడ్ చేయండి</div>
+    <div class="sub-info" id="hzInfo">Song: -- Hz | Your Voice: -- Hz</div>
+  </div>
+</div>
+
+<!-- 2. Video Preview Stage (Song Video + Singer Camera) -->
+<div class="card">
+  <div class="video-grid">
+    <div>
+      <video id="songVideo" playsinline></video>
+      <div class="vid-label">🎵 Song / Karaoke Video</div>
+    </div>
+    <div>
+      <video id="selfieCam" autoplay muted playsinline></video>
+      <div class="vid-label">🤳 మీ కెమెరా (Singer)</div>
+    </div>
+  </div>
+  <div class="row">
+    <label>📂 Song (MP3 / MP4):</label>
+    <input type="file" id="mediaInput" accept="audio/*,video/*">
+  </div>
+  <div class="row">
+    <label>🎙️ Original Vocal Level:</label>
+    <input type="range" id="vocalVol" min="0" max="1" step="0.05" value="0.2">
+  </div>
+  <div class="row">
+    <label>🎹 Music Track Level:</label>
+    <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.9">
+  </div>
+</div>
+
+<!-- 3. Lyrics -->
+<div class="card">
+  <div class="row">
+    <label>📜 లిరిక్స్ (Lyrics):</label>
+    <input type="file" id="lyricsFile" accept=".txt,.lrc">
+  </div>
+  <textarea id="lyricsArea" placeholder="ఇక్కడ సాహిత్యం పేస్ట్ చేయండి లేదా .txt ఫైల్ ఎంచుకోండి..."></textarea>
+</div>
+
+<!-- 4. Action Buttons -->
+<div class="card">
+  <div class="btn-group">
+    <button class="btn-play" onclick="startSession('practice')">▶ Practice</button>
+    <button class="btn-rec-aud" onclick="startSession('audio')">🎙️ Audio Track</button>
+    <button class="btn-rec-vid" onclick="startSession('video')">📹 Video Track</button>
+    <button class="btn-stop" onclick="stopAll()">⏹ Stop</button>
+  </div>
+  <a id="downloadLink" style="display:none;">⬇ రికార్డ్ అయిన ఫైల్ డౌన్‌లోడ్ చేయండి</a>
+</div>
+
+<script>
+let audioCtx, mediaSourceNode, vocalGain, musicGain;
+let refAnalyser, micAnalyser, mediaRecorder, recordedChunks = [];
+let isRunning = false, camStream = null;
+const songVideo = document.getElementById('songVideo');
+const selfieCam = document.getElementById('selfieCam');
+
+// Load Lyrics
+document.getElementById('lyricsFile').onchange = e => {
+  const reader = new FileReader();
+  reader.onload = () => document.getElementById('lyricsArea').value = reader.result;
+  if (e.target.files[0]) reader.readAsText(e.target.files[0]);
+};
+
+// Load Audio or Video Song
+document.getElementById('mediaInput').onchange = e => {
+  if (e.target.files[0]) {
+    songVideo.src = URL.createObjectURL(e.target.files[0]);
+    document.getElementById('statusText').innerText = 'READY TO SING';
+  }
+};
+
+// Live Volume Controls for Separated Tracks
+document.getElementById('vocalVol').oninput = e => { if (vocalGain) vocalGain.gain.value = e.target.value; };
+document.getElementById('musicVol').oninput = e => { if (musicGain) musicGain.gain.value = e.target.value; };
+
+function detectPitch(buf, sampleRate) {
+  let SIZE = buf.length, rms = 0;
+  for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / SIZE) < 0.015) return -1;
+
+  let c = new Array(SIZE).fill(0);
+  for (let i = 0; i < SIZE; i++)
+    for (let j = 0; j < SIZE - i; j++) c[i] += buf[j] * buf[j + i];
+
+  let d = 0; while (c[d] > c[d + 1]) d++;
+  let maxval = -1, maxpos = -1;
+  for (let i = d; i < SIZE; i++) {
+    if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+  }
+  return sampleRate / maxpos;
+}
+
+async function startSession(mode) {
+  stopAll();
+  if (!songVideo.src) {
+    alert('ముందుగా ఒక MP3 పాట లేదా MP4 వీడియో సెలెక్ట్ చేయండి!');
+    return;
+  }
+
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    mediaSourceNode = audioCtx.createMediaElementSource(songVideo);
+  }
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+  // Mic & Camera Permission
+  const constraints = mode === 'video' ? { audio: true, video: { facingMode: 'user' } } : { audio: true };
+  camStream = await navigator.mediaDevices.getUserMedia(constraints);
+  if (mode === 'video') selfieCam.srcObject = camStream;
+
+  const micSource = audioCtx.createMediaStreamSource(camStream);
+  micAnalyser = audioCtx.createAnalyser();
+  micAnalyser.fftSize = 2048;
+  micSource.connect(micAnalyser);
+
+  // Built-in Vocal & Music Separator (Center Extraction vs Side Stereo)
+  const splitter = audioCtx.createChannelSplitter(2);
+  mediaSourceNode.connect(splitter);
+
+  // 1. Center Vocal Extraction (L + R) for Pitch Detection & Reference
+  const vocalSum = audioCtx.createGain();
+  vocalSum.gain.value = 0.5;
+  splitter.connect(vocalSum, 0);
+  splitter.connect(vocalSum, 1);
+
+  refAnalyser = audioCtx.createAnalyser();
+  refAnalyser.fftSize = 2048;
+  vocalSum.connect(refAnalyser); // Always tracks original pitch even if muted!
+
+  vocalGain = audioCtx.createGain();
+  vocalGain.gain.value = document.getElementById('vocalVol').value;
+  vocalSum.connect(vocalGain);
+
+  // 2. Music Extraction (L - R Phase Cancellation removes center voice)
+  const musicMerger = audioCtx.createChannelMerger(2);
+  const invertR = audioCtx.createGain();
+  invertR.gain.value = -1;
+  splitter.connect(musicMerger, 0, 0);
+  splitter.connect(invertR, 1);
+  invertR.connect(musicMerger, 0, 1);
+
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = document.getElementById('musicVol').value;
+  musicMerger.connect(musicGain);
+
+  // Output to Speaker & Recorder Mixer
+  const mixDest = audioCtx.createMediaStreamDestination();
+  vocalGain.connect(audioCtx.destination);
+  musicGain.connect(audioCtx.destination);
+  
+  musicGain.connect(mixDest);
+  micSource.connect(mixDest);
+
+  // Recording Setup (Audio or Video)
+  if (mode === 'audio' || mode === 'video') {
+    recordedChunks = [];
+    let recordStream = mixDest.stream;
+    if (mode === 'video') {
+      const videoTrack = camStream.getVideoTracks()[0];
+      recordStream = new MediaStream([videoTrack, ...mixDest.stream.getAudioTracks()]);
+    }
+    mediaRecorder = new MediaRecorder(recordStream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: mode === 'video' ? 'video/webm' : 'audio/webm' });
+      const dl = document.getElementById('downloadLink');
+      dl.href = URL.createObjectURL(blob);
+      dl.download = mode === 'video' ? 'SwaraStudio_VideoSong.webm' : 'SwaraStudio_AudioTrack.webm';
+      dl.style.display = 'block';
+    };
+    mediaRecorder.start();
+  }
+
+  songVideo.play();
+  isRunning = true;
+  updatePitchLoop();
+}
+
+function updatePitchLoop() {
+  if (!isRunning) return;
+  const micBuf = new Float32Array(micAnalyser.fftSize);
+  const refBuf = new Float32Array(refAnalyser.fftSize);
+  micAnalyser.getFloatTimeDomainData(micBuf);
+  refAnalyser.getFloatTimeDomainData(refBuf);
+
+  const userPitch = detectPitch(micBuf, audioCtx.sampleRate);
+  const songPitch = detectPitch(refBuf, audioCtx.sampleRate);
+
+  const box = document.getElementById('pitchBox');
+  const status = document.getElementById('statusText');
+  const hzInfo = document.getElementById('hzInfo');
+
+  box.className = '';
+  if (userPitch > 60 && userPitch < 1000) {
+    let target = (songPitch > 60 && songPitch < 1000) ? songPitch : 220;
+    let diff = userPitch - target;
+    hzInfo.innerText = `Song: ${Math.round(target)} Hz | You: ${Math.round(userPitch)} Hz`;
+
+    if (Math.abs(diff) <= 15) {
+      box.classList.add('matching');
+      status.innerText = '✅ MATCHING (స్వరం సరిపోయింది)';
+    } else if (diff < -15 && diff >= -45) {
+      box.classList.add('middle');
+      status.innerText = '🟡 MIDDLE (కొంచెం పెంచండి)';
+    } else if (diff < -45) {
+      box.classList.add('low');
+      status.innerText = '🔻 LOW (స్వరం తక్కువగా ఉంది)';
+    } else {
+      box.classList.add('middle');
+      status.innerText = '🔺 HIGH / MIDDLE (తగ్గించండి)';
+    }
+  } else {
+    status.innerText = '🎤 పాడండి... (Listening)';
+  }
+  requestAnimationFrame(updatePitchLoop);
+}
+
+function stopAll() {
+  isRunning = false;
+  songVideo.pause();
+  songVideo.currentTime = 0;
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    selfieCam.srcObject = null;
+  }
+}
+</script>
+</body>
+</html>
