@@ -3,165 +3,365 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Swara Studio Ultimate - Deep Vocal Remover & Pitch Coach</title>
+<title>Swara Studio Ultimate - Complete Singing & Library Studio</title>
 <style>
-  body { font-family: 'Segoe UI', sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 12px; }
-  h2 { text-align: center; color: #38bdf8; margin: 4px 0 12px 0; font-size: 20px; }
+  body { font-family: 'Segoe UI', sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 10px; }
+  h2 { text-align: center; color: #38bdf8; margin: 4px 0 10px 0; font-size: 20px; }
   .card { background: #131c2e; border-radius: 12px; padding: 12px; margin-bottom: 12px; border: 1px solid #23314d; }
   .sec-title { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 8px; display: block; }
 
-  /* 1. Visual Pitch Meter & Needle */
-  #pitchBox { text-align: center; padding: 14px 10px; border-radius: 10px; background: #1e293b; transition: 0.25s; }
-  #statusText { font-size: 21px; font-weight: bold; }
-  .swara-badge { display: inline-block; background: #0f172a; color: #fde047; padding: 4px 12px; border-radius: 20px; font-size: 15px; font-weight: bold; margin-top: 6px; border: 1px solid #475569; }
-  .sub-info { font-size: 12px; color: #cbd5e1; margin-top: 5px; }
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab-btn { flex: 1; padding: 10px 6px; border: none; border-radius: 8px; background: #1e293b; color: #94a3b8; font-weight: bold; font-size: 13px; cursor: pointer; }
+  .tab-btn.active { background: #0284c7; color: #fff; box-shadow: 0 2px 8px rgba(2,132,199,0.4); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
 
-  /* Pitch Gauge Bar */
-  .gauge-wrap { position: relative; width: 100%; height: 22px; background: linear-gradient(90deg, #ea580c 0%, #eab308 32%, #16a34a 45%, #16a34a 55%, #eab308 68%, #dc2626 100%); border-radius: 11px; margin-top: 10px; overflow: hidden; border: 1px solid #475569; }
-  #pitchNeedle { position: absolute; top: 0; left: 50%; width: 6px; height: 22px; background: #ffffff; box-shadow: 0 0 8px #000; transform: translateX(-50%); transition: left 0.15s ease-out; }
+  /* Pitch Gauge */
+  #pitchBox { text-align: center; padding: 12px 8px; border-radius: 10px; background: #1e293b; }
+  #statusText { font-size: 20px; font-weight: bold; }
+  .swara-badge { display: inline-block; background: #0f172a; color: #fde047; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-top: 5px; border: 1px solid #475569; }
+  .gauge-wrap { position: relative; width: 100%; height: 20px; background: linear-gradient(90deg, #ea580c 0%, #eab308 32%, #16a34a 45%, #16a34a 55%, #eab308 68%, #dc2626 100%); border-radius: 10px; margin-top: 8px; overflow: hidden; }
+  #pitchNeedle { position: absolute; top: 0; left: 50%; width: 6px; height: 20px; background: #fff; transform: translateX(-50%); transition: left 0.15s ease-out; }
   .gauge-labels { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .sub-info { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
 
-  /* 2. Video / Audio Player & File Status */
-  video { width: 100%; max-height: 200px; background: #000; border-radius: 8px; border: 1px solid #334155; display: block; }
-  #fileStatus { margin-top: 8px; padding: 8px; border-radius: 6px; font-size: 13px; font-weight: bold; background: #1e293b; color: #94a3b8; text-align: center; }
-  .file-ok { background: #14532d !important; color: #4ade80 !important; border: 1px solid #22c55e; }
+  /* Player & Learning Controls */
+  video { width: 100%; max-height: 185px; background: #000; border-radius: 8px; border: 1px solid #334155; display: block; }
+  #fileStatus { margin-top: 6px; padding: 7px; border-radius: 6px; font-size: 12px; font-weight: bold; background: #1e293b; color: #94a3b8; text-align: center; }
+  .file-ok { background: #14532d !important; color: #4ade80 !important; }
 
-  /* Track Sliders & Toggles */
-  .track-row { display: flex; justify-content: space-between; align-items: center; background: #0b111e; padding: 8px 10px; border-radius: 8px; margin-top: 8px; gap: 8px; }
-  .track-row label { font-size: 13px; font-weight: bold; flex: 1; }
-  input[type="range"] { width: 95px; accent-color: #38bdf8; }
-  .toggle-btn { padding: 6px 12px; border-radius: 6px; border: none; font-weight: bold; font-size: 12px; cursor: pointer; min-width: 56px; color: #fff; }
+  .learn-bar { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .mini-btn { flex: 1; padding: 7px 5px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 11px; font-weight: bold; cursor: pointer; min-width: 65px; }
+  .mini-btn.active-loop { background: #7c3aed; border-color: #a78bfa; color: #fff; }
+
+  /* Track Sliders */
+  .track-row { display: flex; justify-content: space-between; align-items: center; background: #0b111e; padding: 7px 10px; border-radius: 8px; margin-top: 7px; gap: 6px; }
+  .track-row label { font-size: 12px; font-weight: bold; flex: 1; }
+  input[type="range"] { width: 85px; accent-color: #38bdf8; }
+  .toggle-btn { padding: 5px 10px; border-radius: 6px; border: none; font-weight: bold; font-size: 11px; cursor: pointer; min-width: 50px; color: #fff; }
   .on { background: #16a34a; }
   .off { background: #dc2626; }
 
-  /* 3. Lyrics BPM & Voice Rise/Fall Guide */
-  textarea { width: 100%; height: 85px; background: #070b14; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 15px; line-height: 1.5; box-sizing: border-box; }
-  .bpm-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; flex-wrap: wrap; background: #0b111e; padding: 8px; border-radius: 8px; }
-  input[type="number"] { width: 65px; padding: 6px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #fff; font-weight: bold; text-align: center; }
-  #beatDot { width: 16px; height: 16px; border-radius: 50%; background: #334155; display: inline-block; transition: 0.08s; }
-  .beat-flash { background: #38bdf8 !important; box-shadow: 0 0 12px #38bdf8; transform: scale(1.2); }
-
-  /* Guided Lyrics Output Box */
-  #guidedLyrics { margin-top: 8px; max-height: 160px; overflow-y: auto; background: #070b14; border: 1px solid #334155; border-radius: 8px; padding: 8px; }
-  .lyric-line { padding: 6px 8px; border-bottom: 1px solid #1e293b; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .tag-high { background: #991b1b; color: #fca5a5; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: bold; white-space: nowrap; }
-  .tag-mid { background: #854d0e; color: #fde047; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: bold; white-space: nowrap; }
-  .tag-low { background: #1e40af; color: #93c5fd; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: bold; white-space: nowrap; }
-
   /* Action Buttons */
-  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-  .act-btn { padding: 11px 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; flex: 1; min-width: 90px; color: white; }
+  .btn-group { display: flex; gap: 6px; margin-top: 10px; }
+  .act-btn { padding: 11px 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; flex: 1; color: white; }
   .btn-play { background: #0284c7; }
   .btn-rec { background: #dc2626; }
   .btn-stop { background: #475569; }
   .btn-guide { background: #7c3aed; }
-  #downloadLink { display: block; text-align: center; margin-top: 10px; padding: 10px; background: #14532d; color: #4ade80; border-radius: 8px; font-weight: bold; text-decoration: none; }
+
+  /* Saved Library Lists */
+  .lib-item { display: flex; justify-content: space-between; align-items: center; background: #0b111e; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #1e293b; gap: 8px; }
+  .lib-info { flex: 1; overflow: hidden; }
+  .lib-title { font-size: 13px; font-weight: bold; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lib-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .lib-actions { display: flex; gap: 5px; }
+  .sm-btn { padding: 6px 9px; border: none; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; color: #fff; text-decoration: none; }
+
+  /* Lyrics & BPM */
+  textarea { width: 100%; height: 80px; background: #070b14; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 14px; box-sizing: border-box; }
+  .bpm-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0; background: #0b111e; padding: 8px; border-radius: 8px; flex-wrap: wrap; }
+  input[type="number"] { width: 60px; padding: 5px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #fff; font-weight: bold; text-align: center; }
+  #beatDot { width: 14px; height: 14px; border-radius: 50%; background: #334155; display: inline-block; }
+  .beat-flash { background: #38bdf8 !important; box-shadow: 0 0 10px #38bdf8; }
+  #guidedLyrics { margin-top: 8px; max-height: 150px; overflow-y: auto; background: #070b14; border: 1px solid #334155; border-radius: 8px; padding: 6px; }
+  .lyric-line { padding: 6px; border-bottom: 1px solid #1e293b; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .tag-high { background: #991b1b; color: #fca5a5; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+  .tag-mid { background: #854d0e; color: #fde047; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+  .tag-low { background: #1e40af; color: #93c5fd; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
 </style>
 </head>
 <body>
 
 <h2>🎶 Swara Studio Ultimate</h2>
 
-<!-- 1. Pitch Scale & Visual Gauge -->
-<div class="card">
-  <div id="pitchBox">
-    <div id="statusText">పాట లోడ్ చేసి పాడండి</div>
-    <div class="swara-badge" id="swaraLabel">స్వరం: -- | మీ గొంతు: --</div>
-    <div class="gauge-wrap">
-      <div id="pitchNeedle"></div>
+<!-- Navigation Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('studioTab', this)">🎤 Studio & Learn</button>
+  <button class="tab-btn" onclick="switchTab('libraryTab', this)">📂 నా పాటలు & Recordings</button>
+  <button class="tab-btn" onclick="switchTab('lyricsTab', this)">✍️ Lyrics & BPM</button>
+</div>
+
+<!-- TAB 1: SINGING STUDIO & LEARNING TOOLS -->
+<div id="studioTab" class="tab-content active">
+  <div class="card">
+    <div id="pitchBox">
+      <div id="statusText">పాట లోడ్ చేసి పాడండి</div>
+      <div class="swara-badge" id="swaraLabel">స్వరం: -- | మీ గొంతు: --</div>
+      <div class="gauge-wrap"><div id="pitchNeedle"></div></div>
+      <div class="gauge-labels">
+        <span>🔻 LOW (తక్కువ)</span>
+        <span>✅ MATCHING</span>
+        <span>🔺 HIGH (ఎక్కువ)</span>
+      </div>
+      <div class="sub-info" id="hzInfo">Song: -- Hz | Your Voice: -- Hz</div>
     </div>
-    <div class="gauge-labels">
-      <span>🔻 LOW (తక్కువ)</span>
-      <span>✅ MATCHING</span>
-      <span>🔺 HIGH (ఎక్కువ)</span>
+  </div>
+
+  <div class="card">
+    <video id="songVideo" controls playsinline></video>
+    <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <input type="file" id="mediaInput" accept="audio/*,video/*" style="font-size:12px; color:#cbd5e1; max-width:210px;">
+      <button class="sm-btn" style="background:#0284c7;" onclick="saveCurrentSongToDB()">💾 Save Song</button>
     </div>
-    <div class="sub-info" id="hzInfo">Song Pitch: -- Hz | Your Voice: -- Hz</div>
+    <div id="fileStatus">❌ పాట సెలెక్ట్ చేయండి లేదా "నా పాటలు" ట్యాబ్ నుండి ఎంచుకోండి</div>
+
+    <!-- Pro Learning Tools: Speed + A-B Line Loop -->
+    <div class="learn-bar">
+      <button class="mini-btn" id="speedBtn" onclick="cycleSpeed()">🐢 Speed: 1.0x</button>
+      <button class="mini-btn" id="loopABtn" onclick="setLoopPoint('A')">🔁 Loop A</button>
+      <button class="mini-btn" id="loopBBtn" onclick="setLoopPoint('B')">🔁 Loop B</button>
+      <button class="mini-btn" onclick="clearLoop()">❌ Clear Loop</button>
+    </div>
+
+    <!-- Audio Mixer & Studio Echo -->
+    <div class="track-row">
+      <label>🎙️ Singer Vocal</label>
+      <input type="range" id="vocalVol" min="0" max="1" step="0.05" value="0.8">
+      <button id="vocalToggle" class="toggle-btn on" onclick="toggleTrack('vocal')">ON</button>
+    </div>
+    <div class="track-row">
+      <label>🎹 Music Track</label>
+      <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.9">
+      <button id="musicToggle" class="toggle-btn on" onclick="toggleTrack('music')">ON</button>
+    </div>
+    <div class="track-row">
+      <label>✨ Studio Echo (మీ గొంతుకు)</label>
+      <input type="range" id="echoVol" min="0" max="0.6" step="0.05" value="0.2">
+      <span style="font-size:11px; color:#38bdf8; min-width:50px; text-align:center;">Reverb</span>
+    </div>
+
+    <div class="btn-group">
+      <button class="act-btn btn-play" onclick="startSession(false)">▶ Sing & Match</button>
+      <button class="act-btn btn-rec" onclick="startSession(true)">⏺ Record Song</button>
+      <button class="act-btn btn-stop" onclick="stopAll()">⏹ Stop</button>
+    </div>
   </div>
 </div>
 
-<!-- 2. YouTube Video / Audio Song Learner -->
-<div class="card">
-  <span class="sec-title">🎬 1. పాట / వీడియో లోడ్ (YouTube MP4 / MP3)</span>
-  <video id="songVideo" controls playsinline></video>
-  
-  <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
-    <input type="file" id="mediaInput" accept="audio/*,video/*" style="font-size:13px; color:#cbd5e1;">
-  </div>
-  <div id="fileStatus">❌ ఇంకా ఏ ఫైల్ సెలెక్ట్ చేయలేదు</div>
-
-  <div class="track-row">
-    <label>🎙️ Singer Vocal (గాయకుడి గొంతు)</label>
-    <input type="range" id="vocalVol" min="0" max="1" step="0.05" value="0.8">
-    <button id="vocalToggle" class="toggle-btn on" onclick="toggleTrack('vocal')">ON</button>
-  </div>
-  <div class="track-row">
-    <label>🎹 Music Track (సంగీతం)</label>
-    <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.9">
-    <button id="musicToggle" class="toggle-btn on" onclick="toggleTrack('music')">ON</button>
+<!-- TAB 2: SAVED SONGS & RECORDINGS VAULT -->
+<div id="libraryTab" class="tab-content">
+  <div class="card">
+    <span class="sec-title">🎵 1. సేవ్ చేసిన పాటలు (Loaded Songs)</span>
+    <div id="savedSongsList"><div style="font-size:12px; color:#94a3b8;">ఇంకా ఏ పాట సేవ్ చేయలేదు. Studio ట్యాబ్‌లో పాట లోడ్ చేసి "Save Song" నొక్కండి.</div></div>
   </div>
 
-  <div class="btn-group" style="margin-top:10px;">
-    <button class="act-btn btn-play" onclick="startSession(false)">▶ Sing & Match</button>
-    <button class="act-btn btn-rec" onclick="startSession(true)">⏺ Record My Track</button>
-    <button class="act-btn btn-stop" onclick="stopAll()">⏹ Stop</button>
+  <div class="card">
+    <span class="sec-title">🎙️ 2. నేను పాడిన పాటలు (My Recordings)</span>
+    <audio id="recPreviewPlayer" controls style="width:100%; height:36px; margin-bottom:8px; display:none;"></audio>
+    <div id="savedRecsList"><div style="font-size:12px; color:#94a3b8;">ఇంకా ఏ పాట రికార్డ్ చేయలేదు. "Record Song" నొక్కి పాడండి!</div></div>
   </div>
-  <a id="downloadLink" style="display:none;">⬇ మీ రికార్డింగ్ డౌన్‌లోడ్ చేయండి</a>
 </div>
 
-<!-- 3. New Lyrics BPM & Voice Pitch Planner -->
-<div class="card">
-  <span class="sec-title">✍️ 2. కొత్త లిరిక్స్ BPM & వాయిస్ ప్లానర్</span>
-  <textarea id="lyricsArea" placeholder="మీ కొత్త పాట లిరిక్స్ ఇక్కడ పేస్ట్ చేయండి (ప్రతి లైన్ విడివిడిగా రాయండి)..."></textarea>
-  
-  <div class="bpm-bar">
-    <label style="font-size:13px;">🥁 BPM స్పీడ్:</label>
-    <input type="number" id="bpmInput" value="95" min="40" max="200">
-    <span id="beatDot"></span>
-    <button class="act-btn btn-guide" style="flex:none; padding:7px 12px;" onclick="generateVoiceGuide()">✨ Analyze & Beat</button>
-    <button class="act-btn btn-stop" style="flex:none; padding:7px 10px;" onclick="stopMetronome()">⏹</button>
-  </div>
+<!-- TAB 3: LYRICS BPM, VOICE GUIDE & SHRUTI BOX -->
+<div id="lyricsTab" class="tab-content">
+  <div class="card">
+    <span class="sec-title">🪕 1. శ్రుతి బాక్స్ (Tanpura Shruti Drone)</span>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <select id="shrutiNote" style="padding:7px; border-radius:6px; background:#1e293b; color:#fff; border:1px solid #475569; font-weight:bold;">
+        <option value="130.81">C (1 శ్రుతి - Male)</option>
+        <option value="146.83">D (2 శ్రుతి)</option>
+        <option value="164.81">E (3 శ్రుతి)</option>
+        <option value="174.61">F (4 శ్రుతి - Female)</option>
+        <option value="196.00">G (5 శ్రుతి)</option>
+      </select>
+      <button class="act-btn btn-play" id="shrutiBtn" onclick="toggleShruti()">▶ Shruti ON</button>
+      </div>
 
-  <div id="guidedLyrics">
-    <div style="font-size:12px; color:#94a3b8; text-align:center;">లిరిక్స్ పేస్ట్ చేసి "Analyze & Beat" నొక్కితే ఎక్కడ గొంతు పెంచాలో/తగ్గించాలో చూపిస్తుంది.</div>
+  <div class="card">
+    <span class="sec-title">✍️ 2. కొత్త లిరిక్స్ BPM & వాయిస్ ప్లానర్</span>
+    <textarea id="lyricsArea" placeholder="మీ కొత్త పాట లిరిక్స్ ఇక్కడ పేస్ట్ చేయండి..."></textarea>
+    <div class="bpm-bar">
+      <label style="font-size:12px;">🥁 BPM:</label>
+      <input type="number" id="bpmInput" value="95" min="40" max="200">
+      <span id="beatDot"></span>
+      <button class="act-btn btn-guide" style="flex:none; padding:6px 10px; font-size:12px;" onclick="generateVoiceGuide()">✨ Analyze & Beat</button>
+      <button class="act-btn btn-stop" style="flex:none; padding:6px 9px; font-size:12px;" onclick="stopMetronome()">⏹</button>
+    </div>
+    <div id="guidedLyrics">
+      <div style="font-size:12px; color:#94a3b8; text-align:center;">లిరిక్స్ పేస్ట్ చేసి "Analyze & Beat" నొక్కండి.</div>
+    </div>
   </div>
 </div>
 
 <script>
-let audioCtx, mediaSourceNode, vocalGain, musicGain, audioGraphBuilt = false;
-let refAnalyser, micAnalyser, mediaRecorder, recordedChunks = [];
-let isRunning = false, camStream = null, pitchInterval = null, metroInterval = null;
-let vocalEnabled = true, musicEnabled = true;
-let userPitchHistory = [], songPitchHistory = [], lastValidSongPitch = 0;
-
-const songVideo = document.getElementById('songVideo');
-const swaraNames = ['స (Sa)', 'రి1 (Ri1)', 'రి2 (Ri2)', 'గ1 (Ga1)', 'గ2 (Ga2)', 'మ1 (Ma1)', 'మ2 (Ma2)', 'ప (Pa)', 'ద1 (Dha1)', 'ద2 (Dha2)', 'ని1 (Ni1)', 'ని2 (Ni2)'];
-
-function freqToSwara(freq) {
-  if (freq <= 0) return '--';
-  const noteNum = 12 * (Math.log2(freq / 261.63));
-  const idx = ((Math.round(noteNum) % 12) + 12) % 12;
-  return swaraNames[idx];
+// --- TAB SWITCHING ---
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+  if (tabId === 'libraryTab') refreshLibraryUI();
 }
+
+// --- INDEXED DB PERMANENT STORAGE FOR SONGS & RECORDINGS ---
+let db;
+const dbReq = indexedDB.open('SwaraStudioDB', 1);
+dbReq.onupgradeneeded = e => {
+  db = e.target.result;
+  if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
+  if (!db.objectStoreNames.contains('recordings')) db.createObjectStore('recordings', { keyPath: 'id', autoIncrement: true });
+};
+dbReq.onsuccess = e => { db = e.target.result; refreshLibraryUI(); };
+
+let currentLoadedFile = null;
+
+function saveCurrentSongToDB() {
+  if (!currentLoadedFile || !db) {
+    alert('ముందుగా Choose file నుండి ఒక పాట సెలెక్ట్ చేయండి!');
+    return;
+  }
+  const tx = db.transaction('songs', 'readwrite');
+  tx.objectStore('songs').add({ name: currentLoadedFile.name, type: currentLoadedFile.type, blob: currentLoadedFile, date: new Date().toLocaleDateString() });
+  tx.oncomplete = () => { alert('✅ పాట "నా పాటలు" లైబ్రరీలో సేవ్ అయింది!'); refreshLibraryUI(); };
+}
+
+function saveRecordingToDB(blob) {
+  if (!db) return;
+  const songTitle = currentLoadedFile ? currentLoadedFile.name.split('.')[0] : 'My_Song';
+  const recName = `${songTitle}_${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}.webm`;
+  const tx = db.transaction('recordings', 'readwrite');
+  tx.objectStore('recordings').add({ name: recName, blob: blob, date: new Date().toLocaleDateString() });
+  tx.oncomplete = () => {
+    alert('🎉 మీరు పాడిన పాట "నా పాటలు & Recordings" లో సేవ్ అయింది!');
+    refreshLibraryUI();
+  };
+}
+
+function refreshLibraryUI() {
+  if (!db) return;
+  // 1. Load Saved Songs
+  const sList = document.getElementById('savedSongsList');
+  db.transaction('songs', 'readonly').objectStore('songs').getAll().onsuccess = e => {
+    const items = e.target.result;
+    if (!items.length) { sList.innerHTML = '<div style="font-size:12px;color:#94a3b8;">ఇంకా ఏ పాట సేవ్ చేయలేదు.</div>'; return; }
+    sList.innerHTML = '';
+    items.reverse().forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'lib-item';
+      div.innerHTML = `<div class="lib-info"><div class="lib-title">🎵 ${item.name}</div><div class="lib-meta">Saved: ${item.date}</div></div>
+        <div class="lib-actions">
+          <button class="sm-btn" style="background:#16a34a;" onclick="loadSongFromDB(${item.id})">▶ Load</button>
+          <button class="sm-btn" style="background:#dc2626;" onclick="deleteItem('songs', ${item.id})">🗑️</button>
+        </div>`;
+      sList.appendChild(div);
+    });
+  };
+
+  // 2. Load My Recordings
+  const rList = document.getElementById('savedRecsList');
+  db.transaction('recordings', 'readonly').objectStore('recordings').getAll().onsuccess = e => {
+    const items = e.target.result;
+    if (!items.length) { rList.innerHTML = '<div style="font-size:12px;color:#94a3b8;">ఇంకా ఏ రికార్డింగ్ లేదు.</div>'; return; }
+    rList.innerHTML = '';
+    items.reverse().forEach(item => {
+      const url = URL.createObjectURL(item.blob);
+      const div = document.createElement('div');
+      div.className = 'lib-item';
+      div.innerHTML = `<div class="lib-info"><div class="lib-title">🎙️ ${item.name}</div><div class="lib-meta">${item.date}</div></div>
+        <div class="lib-actions">
+          <button class="sm-btn" style="background:#0284c7;" onclick="playRecording('${url}')">▶ Play</button>
+          <a class="sm-btn" style="background:#16a34a;" href="${url}" download="${item.name}">⬇</a>
+          <button class="sm-btn" style="background:#dc2626;" onclick="deleteItem('recordings', ${item.id})">🗑️</button>
+        </div>`;
+      rList.appendChild(div);
+    });
+  };
+}
+
+function loadSongFromDB(id) {
+  db.transaction('songs', 'readonly').objectStore('songs').get(id).onsuccess = e => {
+    const item = e.target.result;
+    if (item) {
+      currentLoadedFile = item.blob;
+      songVideo.src = URL.createObjectURL(item.blob);
+      const statusEl = document.getElementById('fileStatus');
+      statusEl.className = 'file-ok';
+      statusEl.innerText = `✅ లోడ్ అయింది: ${item.name}`;
+      document.querySelectorAll('.tab-btn')[0].click();
+    }
+  };
+}
+
+function playRecording(url) {
+  const player = document.getElementById('recPreviewPlayer');
+  player.style.display = 'block';
+  player.src = url;
+  player.play();
+}
+
+function deleteItem(store, id) {
+  const tx = db.transaction(store, 'readwrite');
+  tx.objectStore(store).delete(id);
+  tx.oncomplete = refreshLibraryUI;
+}
+
+// --- PLAYER, A-B LOOP & SPEED CONTROLS ---
+const songVideo = document.getElementById('songVideo');
+let speedRates = [1.0, 0.85, 0.75, 1.15], speedIdx = 0;
+let loopA = null, loopB = null;
+
+function cycleSpeed() {
+  speedIdx = (speedIdx + 1) % speedRates.length;
+  songVideo.playbackRate = speedRates[speedIdx];
+  document.getElementById('speedBtn').innerText = `🐢 Speed: ${speedRates[speedIdx]}x`;
+}
+
+function setLoopPoint(pt) {
+  if (pt === 'A') {
+    loopA = songVideo.currentTime;
+    document.getElementById('loopABtn').classList.add('active-loop');
+    document.getElementById('loopABtn').innerText = `🔁 A: ${Math.floor(loopA)}s`;
+  } else {
+    loopB = songVideo.currentTime;
+    document.getElementById('loopBBtn').classList.add('active-loop');
+    document.getElementById('loopBBtn').innerText = `🔁 B: ${Math.floor(loopB)}s`;
+  }
+}
+
+function clearLoop() {
+  loopA = null; loopB = null;
+  document.getElementById('loopABtn').classList.remove('active-loop');
+  document.getElementById('loopBBtn').classList.remove('active-loop');
+  document.getElementById('loopABtn').innerText = '🔁 Loop A';
+  document.getElementById('loopBBtn').innerText = '🔁 Loop B';
+}
+
+songVideo.addEventListener('timeupdate', () => {
+  if (loopA !== null && loopB !== null && loopB > loopA) {
+    if (songVideo.currentTime >= loopB) songVideo.currentTime = loopA;
+  }
+});
 
 document.getElementById('mediaInput').onchange = e => {
   const file = e.target.files[0];
   const statusEl = document.getElementById('fileStatus');
   if (file) {
+    currentLoadedFile = file;
     songVideo.src = URL.createObjectURL(file);
     songVideo.onloadedmetadata = () => {
       const mins = Math.floor(songVideo.duration / 60);
       const secs = Math.floor(songVideo.duration % 60).toString().padStart(2, '0');
       statusEl.className = 'file-ok';
       statusEl.innerText = `✅ లోడ్ అయింది: ${file.name} (${mins}:${secs})`;
-      document.getElementById('statusText').innerText = 'READY TO SING';
     };
   }
 };
 
-// Also hook native video play button so filters apply automatically
-songVideo.addEventListener('play', () => {
-  if (!isRunning) startSession(false);
-});
+// --- AUDIO ENGINE, DEEP VOCAL REMOVER & STUDIO ECHO ---
+let audioCtx, mediaSourceNode, vocalGain, musicGain, echoGain, audioGraphBuilt = false;
+let refAnalyser, micAnalyser, mediaRecorder, recordedChunks = [];
+let isRunning = false, camStream = null, pitchInterval = null, metroInterval = null;
+let vocalEnabled = true, musicEnabled = true;
+let userPitchHistory = [], songPitchHistory = [], lastValidSongPitch = 0;
+
+const swaraNames = ['స (Sa)', 'రి1 (Ri1)', 'రి2 (Ri2)', 'గ1 (Ga1)', 'గ2 (Ga2)', 'మ1 (Ma1)', 'మ2 (Ma2)', 'ప (Pa)', 'ద1 (Dha1)', 'ద2 (Dha2)', 'ని1 (Ni1)', 'ని2 (Ni2)'];
+function freqToSwara(freq) {
+  if (freq <= 0) return '--';
+  const noteNum = 12 * (Math.log2(freq / 261.63));
+  return swaraNames[((Math.round(noteNum) % 12) + 12) % 12];
+}
 
 function toggleTrack(type) {
   if (type === 'vocal') {
@@ -169,157 +369,86 @@ function toggleTrack(type) {
     const btn = document.getElementById('vocalToggle');
     btn.innerText = vocalEnabled ? 'ON' : 'OFF';
     btn.className = 'toggle-btn ' + (vocalEnabled ? 'on' : 'off');
-    if (vocalGain) vocalGain.gain.setTargetAtTime(vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0, audioCtx.currentTime, 0.02);
+    if (vocalGain) vocalGain.gain.value = vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0;
   } else {
     musicEnabled = !musicEnabled;
     const btn = document.getElementById('musicToggle');
     btn.innerText = musicEnabled ? 'ON' : 'OFF';
     btn.className = 'toggle-btn ' + (musicEnabled ? 'on' : 'off');
-    if (musicGain) musicGain.gain.setTargetAtTime(musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0, audioCtx.currentTime, 0.02);
+    if (musicGain) musicGain.gain.value = musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0;
   }
 }
 
-document.getElementById('vocalVol').oninput = e => {
-  if (vocalGain && vocalEnabled) vocalGain.gain.setTargetAtTime(parseFloat(e.target.value), audioCtx.currentTime, 0.02);
-};
-document.getElementById('musicVol').oninput = e => {
-  if (musicGain && musicEnabled) musicGain.gain.setTargetAtTime(parseFloat(e.target.value), audioCtx.currentTime, 0.02);
-};
+document.getElementById('vocalVol').oninput = e => { if (vocalGain && vocalEnabled) vocalGain.gain.value = parseFloat(e.target.value); };
+document.getElementById('musicVol').oninput = e => { if (musicGain && musicEnabled) musicGain.gain.value = parseFloat(e.target.value); };
+document.getElementById('echoVol').oninput = e => { if (echoGain) echoGain.gain.value = parseFloat(e.target.value); };
 
-function detectPitch(buf, sampleRate) {
-  let SIZE = buf.length, rms = 0;
-  for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
-  if (Math.sqrt(rms / SIZE) < 0.025) return -1;
-
-  let c = new Array(SIZE).fill(0);
-  for (let i = 0; i < SIZE; i++)
-    for (let j = 0; j < SIZE - i; j++) c[i] += buf[j] * buf[j + i];
-
-  let d = 0; while (c[d] > c[d + 1]) d++;
-  let maxval = -1, maxpos = -1;
-  for (let i = d; i < SIZE; i++) {
-    if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
-  }
-  if (maxpos <= 0) return -1;
-  let freq = sampleRate / maxpos;
-  return (freq >= 85 && freq <= 850) ? freq : -1;
-}
-
-function getSmoothedPitch(arr, val) {
-  if (val <= 0) return -1;
-  arr.push(val);
-  if (arr.length > 6) arr.shift();
-  let s = [...arr].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
-}
-
-function setupAudioSeparationGraph() {
+function setupAudioGraph() {
   if (audioGraphBuilt) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   mediaSourceNode = audioCtx.createMediaElementSource(songVideo);
-
   const splitter = audioCtx.createChannelSplitter(2);
   mediaSourceNode.connect(splitter);
 
-  // --- PATH 1: SINGER VOCAL (Center Channel + Human Voice Band) ---
-  const centerVocal = audioCtx.createGain();
-  centerVocal.gain.value = 0.5;
-  splitter.connect(centerVocal, 0);
-  splitter.connect(centerVocal, 1);
+  const centerVocal = audioCtx.createGain(); centerVocal.gain.value = 0.5;
+  splitter.connect(centerVocal, 0); splitter.connect(centerVocal, 1);
 
-  const vocalBand = audioCtx.createBiquadFilter();
-  vocalBand.type = 'bandpass';
-  vocalBand.frequency.value = 1100;
-  vocalBand.Q.value = 0.6;
+  const vocalBand = audioCtx.createBiquadFilter(); vocalBand.type = 'bandpass'; vocalBand.frequency.value = 1100; vocalBand.Q.value = 0.6;
   centerVocal.connect(vocalBand);
 
-  // Pitch Detector Tap (Always reads original voice even if Vocal is OFF)
-  const pitchFilter = audioCtx.createBiquadFilter();
-  pitchFilter.type = 'bandpass';
-  pitchFilter.frequency.value = 260;
-  pitchFilter.Q.value = 1.2;
+  const pitchFilter = audioCtx.createBiquadFilter(); pitchFilter.type = 'bandpass'; pitchFilter.frequency.value = 260; pitchFilter.Q.value = 1.2;
   centerVocal.connect(pitchFilter);
 
-  refAnalyser = audioCtx.createAnalyser();
-  refAnalyser.fftSize = 2048;
+  refAnalyser = audioCtx.createAnalyser(); refAnalyser.fftSize = 2048;
   pitchFilter.connect(refAnalyser);
 
   vocalGain = audioCtx.createGain();
   vocalGain.gain.value = vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0;
-  vocalBand.connect(vocalGain);
-  vocalGain.connect(audioCtx.destination);
+  vocalBand.connect(vocalGain); vocalGain.connect(audioCtx.destination);
 
-  // --- PATH 2: DEEP VOCAL SUPPRESSOR FOR MUSIC TRACK ---
-  // Step A: Phase Cancel Center Channel (L - R)
+  // Music Track with Deep Vocal Cut
   const diffMerger = audioCtx.createChannelMerger(2);
-  const invertR = audioCtx.createGain();
-  invertR.gain.value = -1;
-  splitter.connect(diffMerger, 0, 0);
-  splitter.connect(invertR, 1);
-  invertR.connect(diffMerger, 0, 1);
+  const invertR = audioCtx.createGain(); invertR.gain.value = -1;
+  splitter.connect(diffMerger, 0, 0); splitter.connect(invertR, 1); invertR.connect(diffMerger, 0, 1);
 
-  // Step B: Deep Multi-Notch Cut on Human Voice Range (400Hz, 950Hz, 2100Hz)
-  const notch1 = audioCtx.createBiquadFilter();
-  notch1.type = 'peaking'; notch1.frequency.value = 420; notch1.Q.value = 1.2; notch1.gain.value = -24;
-
-  const notch2 = audioCtx.createBiquadFilter();
-  notch2.type = 'peaking'; notch2.frequency.value = 980; notch2.Q.value = 1.0; notch2.gain.value = -28;
-
-  const notch3 = audioCtx.createBiquadFilter();
-  notch3.type = 'peaking'; notch3.frequency.value = 2100; notch3.Q.value = 1.2; notch3.gain.value = -24;
-
-  // Step C: Bass Boost to keep drums & rhythm full after vocal cut
-  const bassBoost = audioCtx.createBiquadFilter();
-  bassBoost.type = 'lowshelf'; bassBoost.frequency.value = 160; bassBoost.gain.value = 8;
-
-  diffMerger.connect(notch1);
-  notch1.connect(notch2);
-  notch2.connect(notch3);
-  notch3.connect(bassBoost);
+  const notch = audioCtx.createBiquadFilter(); notch.type = 'peaking'; notch.frequency.value = 1050; notch.Q.value = 0.9; notch.gain.value = -26;
+  diffMerger.connect(notch);
 
   musicGain = audioCtx.createGain();
   musicGain.gain.value = musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0;
-  bassBoost.connect(musicGain);
-  musicGain.connect(audioCtx.destination);
+  notch.connect(musicGain); musicGain.connect(audioCtx.destination);
 
   audioGraphBuilt = true;
 }
 
 async function startSession(recordMode) {
-  if (!songVideo.src) {
-    alert('ముందుగా పాట లేదా వీడియో ఫైల్ సెలెక్ట్ చేయండి!');
-    return;
-  }
-
-  setupAudioSeparationGraph();
+  if (!songVideo.src) { alert('ముందుగా పాట సెలెక్ట్ చేయండి!'); return; }
+  setupAudioGraph();
   if (audioCtx.state === 'suspended') await audioCtx.resume();
 
-  // Ensure current toggle states are applied immediately
-  vocalGain.gain.value = vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0;
-  musicGain.gain.value = musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0;
-
-  if (!camStream) {
-    camStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  }
+  if (!camStream) camStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   const micSource = audioCtx.createMediaStreamSource(camStream);
-  micAnalyser = audioCtx.createAnalyser();
-  micAnalyser.fftSize = 2048;
+  micAnalyser = audioCtx.createAnalyser(); micAnalyser.fftSize = 2048;
   micSource.connect(micAnalyser);
+
+  // Studio Echo / Reverb Chain for Singer Voice
+  const delay = audioCtx.createDelay(); delay.delayTime.value = 0.22;
+  const feedback = audioCtx.createGain(); feedback.gain.value = 0.3;
+  echoGain = audioCtx.createGain(); echoGain.gain.value = parseFloat(document.getElementById('echoVol').value);
+  micSource.connect(delay); delay.connect(feedback); feedback.connect(delay); delay.connect(echoGain);
 
   if (recordMode) {
     const mixDest = audioCtx.createMediaStreamDestination();
     musicGain.connect(mixDest);
     micSource.connect(mixDest);
+    echoGain.connect(mixDest);
 
     recordedChunks = [];
     mediaRecorder = new MediaRecorder(mixDest.stream);
     mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
     mediaRecorder.onstop = () => {
       const blob = new Blob(recordedChunks, { type: 'audio/webm' });
-      const dl = document.getElementById('downloadLink');
-      dl.href = URL.createObjectURL(blob);
-      dl.download = 'SwaraStudio_MySinging.webm';
-      dl.style.display = 'block';
+      saveRecordingToDB(blob); // Automatically saves into "నా పాటలు & Recordings"
     };
     mediaRecorder.start();
   }
@@ -330,47 +459,72 @@ async function startSession(recordMode) {
   pitchInterval = setInterval(updateSmoothPitchUI, 180);
 }
 
+function detectPitch(buf, sr) {
+  let SIZE = buf.length, rms = 0;
+  for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / SIZE) < 0.025) return -1;
+  let c = new Array(SIZE).fill(0);
+  for (let i = 0; i < SIZE; i++) for (let j = 0; j < SIZE - i; j++) c[i] += buf[j] * buf[j + i];
+  let d = 0; while (c[d] > c[d + 1]) d++;
+  let maxval = -1, maxpos = -1;
+  for (let i = d; i < SIZE; i++) if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+  if (maxpos <= 0) return -1;
+  let f = sr / maxpos;
+  return (f >= 85 && f <= 850) ? f : -1;
+}
+
+function getSmoothed(arr, val) {
+  if (val <= 0) return -1;
+  arr.push(val); if (arr.length > 6) arr.shift();
+  return [...arr].sort((a, b) => a - b)[Math.floor(arr.length / 2)];
+}
+
 function updateSmoothPitchUI() {
   if (!isRunning || !micAnalyser || !refAnalyser) return;
   const micBuf = new Float32Array(micAnalyser.fftSize);
   const refBuf = new Float32Array(refAnalyser.fftSize);
-  micAnalyser.getFloatTimeDomainData(micBuf);
-  refAnalyser.getFloatTimeDomainData(refBuf);
+  micAnalyser.getFloatTimeDomainData(micBuf); refAnalyser.getFloatTimeDomainData(refBuf);
 
-  const smoothUser = getSmoothedPitch(userPitchHistory, detectPitch(micBuf, audioCtx.sampleRate));
-  const smoothSong = getSmoothedPitch(songPitchHistory, detectPitch(refBuf, audioCtx.sampleRate));
-  if (smoothSong > 0) lastValidSongPitch = smoothSong;
+  const uRaw = getSmoothed(userPitchHistory, detectPitch(micBuf, audioCtx.sampleRate));
+  const sRaw = getSmoothed(songPitchHistory, detectPitch(refBuf, audioCtx.sampleRate));
+  if (sRaw > 0) lastValidSongPitch = sRaw;
 
   const status = document.getElementById('statusText');
   const swaraLbl = document.getElementById('swaraLabel');
   const hzInfo = document.getElementById('hzInfo');
   const needle = document.getElementById('pitchNeedle');
 
-  if (smoothUser > 0 && lastValidSongPitch > 0) {
-    let u = smoothUser, s = lastValidSongPitch;
-    while (u < s * 0.7) u *= 2;
-    while (u > s * 1.4) u /= 2;
-
+  if (uRaw > 0 && lastValidSongPitch > 0) {
+    let u = uRaw, s = lastValidSongPitch;
+    while (u < s * 0.7) u *= 2; while (u > s * 1.4) u /= 2;
     let diff = u - s;
-    let needlePos = Math.max(5, Math.min(95, 50 + (diff * 0.8)));
-    needle.style.left = needlePos + '%';
-
-    swaraLbl.innerText = `పాట స్వరం: ${freqToSwara(s)} | మీ గొంతు: ${freqToSwara(u)}`;
+    needle.style.left = Math.max(5, Math.min(95, 50 + (diff * 0.8))) + '%';
+    swaraLbl.innerText = `పాట: ${freqToSwara(s)} | మీ గొంతు: ${freqToSwara(u)}`;
     hzInfo.innerText = `Song: ${Math.round(s)} Hz | You: ${Math.round(u)} Hz`;
 
-    if (Math.abs(diff) <= 18) {
-      status.innerText = '✅ MATCHING (స్వరం సరిపోయింది)';
-      status.style.color = '#4ade80';
-    } else if (diff < -18) {
-      status.innerText = '🔻 LOW (స్వరం పెంచండి)';
-      status.style.color = '#fb923c';
-    } else {
-      status.innerText = '🔺 HIGH (స్వరం తగ్గించండి)';
-      status.style.color = '#facc15';
-    }
-  } else if (smoothUser > 0) {
-    swaraLbl.innerText = `మీ గొంతు స్వరం: ${freqToSwara(smoothUser)}`;
-    hzInfo.innerText = `Your Voice: ${Math.round(smoothUser)} Hz`;
+    if (Math.abs(diff) <= 18) { status.innerText = '✅ MATCHING (సరిపోయింది)'; status.style.color = '#4ade80'; }
+    else if (diff < -18) { status.innerText = '🔻 LOW (స్వరం పెంచండి)'; status.style.color = '#fb923c'; }
+    else { status.innerText = '🔺 HIGH (స్వరం తగ్గించండి)'; status.style.color = '#facc15'; }
+  }
+}
+
+// --- SHRUTI BOX & LYRICS BPM ---
+let shrutiOsc1 = null, shrutiOsc2 = null, shrutiGain = null;
+function toggleShruti() {
+  const btn = document.getElementById('shrutiBtn');
+  if (shrutiOsc1) {
+    shrutiOsc1.stop(); shrutiOsc2.stop(); shrutiOsc1 = null;
+    btn.innerText = '▶ Shruti ON'; btn.style.background = '#0284c7';
+  } else {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const base = parseFloat(document.getElementById('shrutiNote').value);
+    shrutiOsc1 = audioCtx.createOscillator(); shrutiOsc2 = audioCtx.createOscillator();
+    shrutiGain = audioCtx.createGain(); shrutiGain.gain.value = 0.08;
+    shrutiOsc1.type = 'sawtooth'; shrutiOsc2.type = 'triangle';
+    shrutiOsc1.frequency.value = base; shrutiOsc2.frequency.value = base * 1.5; // Sa + Pa
+    shrutiOsc1.connect(shrutiGain); shrutiOsc2.connect(shrutiGain); shrutiGain.connect(audioCtx.destination);
+    shrutiOsc1.start(); shrutiOsc2.start();
+    btn.innerText = '⏹ Shruti OFF'; btn.style.background = '#dc2626';
   }
 }
 
@@ -379,59 +533,37 @@ function generateVoiceGuide() {
   const text = document.getElementById('lyricsArea').value.trim();
   const bpm = parseInt(document.getElementById('bpmInput').value) || 95;
   const container = document.getElementById('guidedLyrics');
+  if (!text) { alert('లిరిక్స్ పేస్ట్ చేయండి!'); return; }
 
-  if (!text) {
-    alert('ముందుగా మీ కొత్త పాట లిరిక్స్ పేస్ట్ చేయండి!');
-    return;
-  }
-
-  const lines = text.split('\n').filter(l => l.trim().length > 0);
   container.innerHTML = '';
-
-  lines.forEach((line, idx) => {
+  text.split('\n').filter(l => l.trim()).forEach((line, idx) => {
     const div = document.createElement('div');
     div.className = 'lyric-line';
     let mod = idx % 4;
-    let tagClass = 'tag-mid', tagText = '➡️ MID (సమంగా)';
-    if (mod === 0) { tagClass = 'tag-low'; tagText = '🔽 LOW (తగ్గించి)'; }
-    else if (mod === 2) { tagClass = 'tag-high'; tagText = '🔼 HIGH (పెంచాలి)'; }
-    else if (mod === 3 && idx === lines.length - 1) { tagClass = 'tag-low'; tagText = '🔽 LOW (ముగింపు)'; }
-
+    let tagClass = mod === 0 ? 'tag-low' : (mod === 2 ? 'tag-high' : 'tag-mid');
+    let tagText = mod === 0 ? '🔽 LOW' : (mod === 2 ? '🔼 HIGH' : '➡️ MID');
     div.innerHTML = `<span>${line}</span><span class="${tagClass}" onclick="cycleTag(this)">${tagText}</span>`;
     container.appendChild(div);
   });
 
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const intervalMs = Math.round(60000 / bpm);
   let beatCount = 0;
-
   metroInterval = setInterval(() => {
     const dot = document.getElementById('beatDot');
-    dot.classList.add('beat-flash');
-    setTimeout(() => dot.classList.remove('beat-flash'), 100);
-
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.frequency.value = (beatCount % 4 === 0) ? 880 : 440;
-    gain.gain.value = 0.08;
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.05);
-    beatCount++;
-  }, intervalMs);
+    dot.classList.add('beat-flash'); setTimeout(() => dot.classList.remove('beat-flash'), 100);
+    const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    osc.frequency.value = (beatCount++ % 4 === 0) ? 880 : 440; g.gain.value = 0.08;
+    osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+  }, Math.round(60000 / bpm));
 }
 
 function cycleTag(el) {
-  if (el.className === 'tag-low') { el.className = 'tag-mid'; el.innerText = '➡️ MID (సమంగా)'; }
-  else if (el.className === 'tag-mid') { el.className = 'tag-high'; el.innerText = '🔼 HIGH (పెంచాలి)'; }
-  else { el.className = 'tag-low'; el.innerText = '🔽 LOW (తగ్గించి)'; }
+  if (el.className === 'tag-low') { el.className = 'tag-mid'; el.innerText = '➡️ MID'; }
+  else if (el.className === 'tag-mid') { el.className = 'tag-high'; el.innerText = '🔼 HIGH'; }
+  else { el.className = 'tag-low'; el.innerText = '🔽 LOW'; }
 }
 
-function stopMetronome() {
-  if (metroInterval) clearInterval(metroInterval);
-}
-
+function stopMetronome() { if (metroInterval) clearInterval(metroInterval); }
 function stopAll() {
   isRunning = false;
   if (pitchInterval) clearInterval(pitchInterval);
@@ -442,3 +574,5 @@ function stopAll() {
 </script>
 </body>
 </html>
+  </div>
+  
