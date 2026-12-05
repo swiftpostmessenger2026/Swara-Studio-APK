@@ -1,0 +1,6 @@
+{
+  "appId": "com.greenstar.swarastudio",
+  "appName": "Swara Studio",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
