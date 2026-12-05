@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Swara Studio Ultimate - Song Learner & Lyrics BPM Coach</title>
+<title>Swara Studio Ultimate - Deep Vocal Remover & Pitch Coach</title>
 <style>
   body { font-family: 'Segoe UI', sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 12px; }
   h2 { text-align: center; color: #38bdf8; margin: 4px 0 12px 0; font-size: 20px; }
@@ -127,7 +127,7 @@
 </div>
 
 <script>
-let audioCtx, mediaSourceNode, vocalGain, musicGain;
+let audioCtx, mediaSourceNode, vocalGain, musicGain, audioGraphBuilt = false;
 let refAnalyser, micAnalyser, mediaRecorder, recordedChunks = [];
 let isRunning = false, camStream = null, pitchInterval = null, metroInterval = null;
 let vocalEnabled = true, musicEnabled = true;
@@ -136,15 +136,13 @@ let userPitchHistory = [], songPitchHistory = [], lastValidSongPitch = 0;
 const songVideo = document.getElementById('songVideo');
 const swaraNames = ['స (Sa)', 'రి1 (Ri1)', 'రి2 (Ri2)', 'గ1 (Ga1)', 'గ2 (Ga2)', 'మ1 (Ma1)', 'మ2 (Ma2)', 'ప (Pa)', 'ద1 (Dha1)', 'ద2 (Dha2)', 'ని1 (Ni1)', 'ని2 (Ni2)'];
 
-// Convert Hz to Indian Swara Name
 function freqToSwara(freq) {
   if (freq <= 0) return '--';
-  const noteNum = 12 * (Math.log2(freq / 261.63)); // C4 = Sa reference
+  const noteNum = 12 * (Math.log2(freq / 261.63));
   const idx = ((Math.round(noteNum) % 12) + 12) % 12;
   return swaraNames[idx];
 }
 
-// Clear File Import Confirmation
 document.getElementById('mediaInput').onchange = e => {
   const file = e.target.files[0];
   const statusEl = document.getElementById('fileStatus');
@@ -157,31 +155,36 @@ document.getElementById('mediaInput').onchange = e => {
       statusEl.innerText = `✅ లోడ్ అయింది: ${file.name} (${mins}:${secs})`;
       document.getElementById('statusText').innerText = 'READY TO SING';
     };
-  } else {
-    statusEl.className = '';
-    statusEl.innerText = '❌ ఫైల్ లోడ్ కాలేదు';
   }
 };
 
-// Track ON/OFF Toggles
+// Also hook native video play button so filters apply automatically
+songVideo.addEventListener('play', () => {
+  if (!isRunning) startSession(false);
+});
+
 function toggleTrack(type) {
   if (type === 'vocal') {
     vocalEnabled = !vocalEnabled;
     const btn = document.getElementById('vocalToggle');
     btn.innerText = vocalEnabled ? 'ON' : 'OFF';
     btn.className = 'toggle-btn ' + (vocalEnabled ? 'on' : 'off');
-    if (vocalGain) vocalGain.gain.value = vocalEnabled ? document.getElementById('vocalVol').value : 0;
+    if (vocalGain) vocalGain.gain.setTargetAtTime(vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0, audioCtx.currentTime, 0.02);
   } else {
     musicEnabled = !musicEnabled;
     const btn = document.getElementById('musicToggle');
     btn.innerText = musicEnabled ? 'ON' : 'OFF';
     btn.className = 'toggle-btn ' + (musicEnabled ? 'on' : 'off');
-    if (musicGain) musicGain.gain.value = musicEnabled ? document.getElementById('musicVol').value : 0;
+    if (musicGain) musicGain.gain.setTargetAtTime(musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0, audioCtx.currentTime, 0.02);
   }
 }
 
-document.getElementById('vocalVol').oninput = e => { if (vocalGain && vocalEnabled) vocalGain.gain.value = e.target.value; };
-document.getElementById('musicVol').oninput = e => { if (musicGain && musicEnabled) musicGain.gain.value = e.target.value; };
+document.getElementById('vocalVol').oninput = e => {
+  if (vocalGain && vocalEnabled) vocalGain.gain.setTargetAtTime(parseFloat(e.target.value), audioCtx.currentTime, 0.02);
+};
+document.getElementById('musicVol').oninput = e => {
+  if (musicGain && musicEnabled) musicGain.gain.setTargetAtTime(parseFloat(e.target.value), audioCtx.currentTime, 0.02);
+};
 
 function detectPitch(buf, sampleRate) {
   let SIZE = buf.length, rms = 0;
@@ -210,40 +213,27 @@ function getSmoothedPitch(arr, val) {
   return s[Math.floor(s.length / 2)];
 }
 
-async function startSession(recordMode) {
-  stopAll();
-  if (!songVideo.src) {
-    alert('ముందుగా పాట లేదా వీడియో ఫైల్ సెలెక్ట్ చేయండి!');
-    return;
-  }
+function setupAudioSeparationGraph() {
+  if (audioGraphBuilt) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  mediaSourceNode = audioCtx.createMediaElementSource(songVideo);
 
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    mediaSourceNode = audioCtx.createMediaElementSource(songVideo);
-  }
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-  camStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  const micSource = audioCtx.createMediaStreamSource(camStream);
-  micAnalyser = audioCtx.createAnalyser();
-  micAnalyser.fftSize = 2048;
-  micSource.connect(micAnalyser);
-
-  // Separate Vocal & Music Filters
   const splitter = audioCtx.createChannelSplitter(2);
   mediaSourceNode.connect(splitter);
 
+  // --- PATH 1: SINGER VOCAL (Center Channel + Human Voice Band) ---
   const centerVocal = audioCtx.createGain();
   centerVocal.gain.value = 0.5;
   splitter.connect(centerVocal, 0);
   splitter.connect(centerVocal, 1);
 
-  const vocalFilter = audioCtx.createBiquadFilter();
-  vocalFilter.type = 'bandpass';
-  vocalFilter.frequency.value = 1000;
-  vocalFilter.Q.value = 0.7;
-  centerVocal.connect(vocalFilter);
+  const vocalBand = audioCtx.createBiquadFilter();
+  vocalBand.type = 'bandpass';
+  vocalBand.frequency.value = 1100;
+  vocalBand.Q.value = 0.6;
+  centerVocal.connect(vocalBand);
 
+  // Pitch Detector Tap (Always reads original voice even if Vocal is OFF)
   const pitchFilter = audioCtx.createBiquadFilter();
   pitchFilter.type = 'bandpass';
   pitchFilter.frequency.value = 260;
@@ -255,33 +245,72 @@ async function startSession(recordMode) {
   pitchFilter.connect(refAnalyser);
 
   vocalGain = audioCtx.createGain();
-  vocalGain.gain.value = vocalEnabled ? document.getElementById('vocalVol').value : 0;
-  vocalFilter.connect(vocalGain);
+  vocalGain.gain.value = vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0;
+  vocalBand.connect(vocalGain);
+  vocalGain.connect(audioCtx.destination);
 
-  const musicMerger = audioCtx.createChannelMerger(2);
+  // --- PATH 2: DEEP VOCAL SUPPRESSOR FOR MUSIC TRACK ---
+  // Step A: Phase Cancel Center Channel (L - R)
+  const diffMerger = audioCtx.createChannelMerger(2);
   const invertR = audioCtx.createGain();
   invertR.gain.value = -1;
-  splitter.connect(musicMerger, 0, 0);
+  splitter.connect(diffMerger, 0, 0);
   splitter.connect(invertR, 1);
-  invertR.connect(musicMerger, 0, 1);
+  invertR.connect(diffMerger, 0, 1);
 
-  const vocalNotch = audioCtx.createBiquadFilter();
-  vocalNotch.type = 'notch';
-  vocalNotch.frequency.value = 1200;
-  vocalNotch.Q.value = 1.5;
-  musicMerger.connect(vocalNotch);
+  // Step B: Deep Multi-Notch Cut on Human Voice Range (400Hz, 950Hz, 2100Hz)
+  const notch1 = audioCtx.createBiquadFilter();
+  notch1.type = 'peaking'; notch1.frequency.value = 420; notch1.Q.value = 1.2; notch1.gain.value = -24;
+
+  const notch2 = audioCtx.createBiquadFilter();
+  notch2.type = 'peaking'; notch2.frequency.value = 980; notch2.Q.value = 1.0; notch2.gain.value = -28;
+
+  const notch3 = audioCtx.createBiquadFilter();
+  notch3.type = 'peaking'; notch3.frequency.value = 2100; notch3.Q.value = 1.2; notch3.gain.value = -24;
+
+  // Step C: Bass Boost to keep drums & rhythm full after vocal cut
+  const bassBoost = audioCtx.createBiquadFilter();
+  bassBoost.type = 'lowshelf'; bassBoost.frequency.value = 160; bassBoost.gain.value = 8;
+
+  diffMerger.connect(notch1);
+  notch1.connect(notch2);
+  notch2.connect(notch3);
+  notch3.connect(bassBoost);
 
   musicGain = audioCtx.createGain();
-  musicGain.gain.value = musicEnabled ? document.getElementById('musicVol').value : 0;
-  vocalNotch.connect(musicGain);
-
-  const mixDest = audioCtx.createMediaStreamDestination();
-  vocalGain.connect(audioCtx.destination);
+  musicGain.gain.value = musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0;
+  bassBoost.connect(musicGain);
   musicGain.connect(audioCtx.destination);
-  musicGain.connect(mixDest);
-  micSource.connect(mixDest);
+
+  audioGraphBuilt = true;
+}
+
+async function startSession(recordMode) {
+  if (!songVideo.src) {
+    alert('ముందుగా పాట లేదా వీడియో ఫైల్ సెలెక్ట్ చేయండి!');
+    return;
+  }
+
+  setupAudioSeparationGraph();
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+  // Ensure current toggle states are applied immediately
+  vocalGain.gain.value = vocalEnabled ? parseFloat(document.getElementById('vocalVol').value) : 0;
+  musicGain.gain.value = musicEnabled ? parseFloat(document.getElementById('musicVol').value) : 0;
+
+  if (!camStream) {
+    camStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  }
+  const micSource = audioCtx.createMediaStreamSource(camStream);
+  micAnalyser = audioCtx.createAnalyser();
+  micAnalyser.fftSize = 2048;
+  micSource.connect(micAnalyser);
 
   if (recordMode) {
+    const mixDest = audioCtx.createMediaStreamDestination();
+    musicGain.connect(mixDest);
+    micSource.connect(mixDest);
+
     recordedChunks = [];
     mediaRecorder = new MediaRecorder(mixDest.stream);
     mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
@@ -295,15 +324,14 @@ async function startSession(recordMode) {
     mediaRecorder.start();
   }
 
-  songVideo.play();
   isRunning = true;
-  userPitchHistory = [];
-  songPitchHistory = [];
+  if (songVideo.paused) songVideo.play();
+  if (pitchInterval) clearInterval(pitchInterval);
   pitchInterval = setInterval(updateSmoothPitchUI, 180);
 }
 
 function updateSmoothPitchUI() {
-  if (!isRunning) return;
+  if (!isRunning || !micAnalyser || !refAnalyser) return;
   const micBuf = new Float32Array(micAnalyser.fftSize);
   const refBuf = new Float32Array(refAnalyser.fftSize);
   micAnalyser.getFloatTimeDomainData(micBuf);
@@ -324,7 +352,6 @@ function updateSmoothPitchUI() {
     while (u > s * 1.4) u /= 2;
 
     let diff = u - s;
-    // Move Needle smoothly (50% = exact match)
     let needlePos = Math.max(5, Math.min(95, 50 + (diff * 0.8)));
     needle.style.left = needlePos + '%';
 
@@ -347,7 +374,6 @@ function updateSmoothPitchUI() {
   }
 }
 
-// New Lyrics BPM Metronome & Voice Rise/Fall Guide
 function generateVoiceGuide() {
   stopMetronome();
   const text = document.getElementById('lyricsArea').value.trim();
@@ -365,8 +391,6 @@ function generateVoiceGuide() {
   lines.forEach((line, idx) => {
     const div = document.createElement('div');
     div.className = 'lyric-line';
-    
-    // Musical Phrase Contour Pattern (Intro Low -> Build Mid -> Chorus High -> Resolve Low)
     let mod = idx % 4;
     let tagClass = 'tag-mid', tagText = '➡️ MID (సమంగా)';
     if (mod === 0) { tagClass = 'tag-low'; tagText = '🔽 LOW (తగ్గించి)'; }
@@ -377,7 +401,6 @@ function generateVoiceGuide() {
     container.appendChild(div);
   });
 
-  // Start BPM Beat Click
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   const intervalMs = Math.round(60000 / bpm);
   let beatCount = 0;
@@ -387,7 +410,6 @@ function generateVoiceGuide() {
     dot.classList.add('beat-flash');
     setTimeout(() => dot.classList.remove('beat-flash'), 100);
 
-    // Subtle Metronome Tick
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.frequency.value = (beatCount % 4 === 0) ? 880 : 440;
@@ -400,7 +422,6 @@ function generateVoiceGuide() {
   }, intervalMs);
 }
 
-// Tap on any HIGH/MID/LOW badge to customize it manually
 function cycleTag(el) {
   if (el.className === 'tag-low') { el.className = 'tag-mid'; el.innerText = '➡️ MID (సమంగా)'; }
   else if (el.className === 'tag-mid') { el.className = 'tag-high'; el.innerText = '🔼 HIGH (పెంచాలి)'; }
@@ -417,7 +438,6 @@ function stopAll() {
   stopMetronome();
   songVideo.pause();
   if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-  if (camStream) camStream.getTracks().forEach(t => t.stop());
 }
 </script>
 </body>
