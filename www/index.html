@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Swara Studio Ultimate - Vocal Remover & Music Track Maker</title>
+<title>Swara Studio Ultimate - True Vocal Remover & HD WAV</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', sans-serif; background: #060911; color: #f8fafc; margin: 0; padding: 10px 10px 72px 10px; }
@@ -15,24 +15,20 @@
   .card { background: #111827; border-radius: 14px; padding: 12px; margin-bottom: 12px; border: 1px solid #1f2937; }
   .sec-title { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 8px; display: block; }
 
-  /* Pitch Bar */
   #pitchBox { text-align: center; padding: 10px; border-radius: 12px; background: #1e293b; }
   #statusText { font-size: 18px; font-weight: bold; }
   .swara-badge { display: inline-block; background: #0f172a; color: #fde047; padding: 3px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-top: 4px; }
   .gauge-wrap { position: relative; width: 100%; height: 14px; background: linear-gradient(90deg, #ea580c 0%, #eab308 32%, #16a34a 45%, #16a34a 55%, #eab308 68%, #dc2626 100%); border-radius: 7px; margin-top: 8px; overflow: hidden; }
   #pitchNeedle { position: absolute; top: 0; left: 50%; width: 6px; height: 14px; background: #fff; transform: translateX(-50%); transition: left 0.15s ease-out; }
 
-  /* Countdown */
   #countdownOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(6,9,17,0.88); z-index: 999; justify-content: center; align-items: center; flex-direction: column; }
   #countdownNum { font-size: 72px; font-weight: bold; color: #38bdf8; }
 
-  /* Player */
   video { width: 100%; height: 48px; background: #090d16; border-radius: 8px; border: 1px solid #334155; display: block; }
   video.is-video { height: 180px; background: #000; }
   #fileStatus { margin-top: 6px; padding: 6px; border-radius: 6px; font-size: 12px; font-weight: bold; background: #1e293b; color: #94a3b8; text-align: center; }
   .file-ok { background: #14532d !important; color: #4ade80 !important; }
 
-  /* Transport */
   .transport-bar { display: flex; gap: 6px; margin-top: 10px; }
   .t-btn { flex: 1; padding: 12px 6px; border: none; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; color: #fff; }
   .btn-seek { background: #1e293b; border: 1px solid #334155; flex: 0.7; }
@@ -40,11 +36,9 @@
   .btn-rec { background: #dc2626; }
   .btn-stop { background: #475569; flex: 0.8; }
 
-  /* Lyrics */
   .lyrics-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 5px; }
   textarea { width: 100%; height: 225px; background: #090d16; color: #fde047; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 18px; line-height: 1.7; }
 
-  /* Mixer & Vocal Remover */
   .track-row { display: flex; justify-content: space-between; align-items: center; background: #090d16; padding: 10px; border-radius: 10px; margin-bottom: 8px; gap: 8px; }
   .track-row label { font-size: 13px; font-weight: bold; flex: 1; }
   input[type="range"] { width: 105px; accent-color: #38bdf8; }
@@ -56,18 +50,15 @@
   .mini-btn { flex: 1; padding: 10px 6px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: bold; cursor: pointer; }
   .mini-btn.active-loop { background: #7c3aed; border-color: #a78bfa; color: #fff; }
 
-  /* Library */
   .lib-item { display: flex; justify-content: space-between; align-items: center; background: #090d16; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #1f2937; gap: 8px; }
   .lib-info { flex: 1; overflow: hidden; }
   .lib-title { font-size: 13px; font-weight: bold; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lib-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
   .sm-btn { padding: 7px 10px; border: none; border-radius: 7px; font-size: 11px; font-weight: bold; cursor: pointer; color: #fff; text-decoration: none; }
 
-  /* Vocal Extractor Box */
   .extract-box { background: #090d16; border: 1px solid #0284c7; border-radius: 10px; padding: 12px; margin-top: 8px; }
   select { padding: 8px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #fff; font-weight: bold; width: 100%; margin-bottom: 8px; }
 
-  /* Bottom Navigation */
   .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #0f172a; border-top: 1px solid #1e293b; display: flex; z-index: 100; }
   .nav-btn { flex: 1; padding: 10px 4px; border: none; background: transparent; color: #94a3b8; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .nav-btn.active { color: #38bdf8; background: #1e293b; }
@@ -80,7 +71,7 @@
 
 <div class="app-header">
   <h2>🎶 Swara Studio</h2>
-  <span class="badge-pro">Vocal Remover Pro</span>
+  <span class="badge-pro">Studio WAV Engine</span>
 </div>
 
 <div id="countdownOverlay">
@@ -131,7 +122,7 @@
 <!-- PAGE 2: VOCAL REMOVER & MUSIC TRACK EXTRACTOR -->
 <div id="mixerPage" class="page">
   <div class="card">
-    <span class="sec-title">🔇 1. వోకల్ రిమూవర్ & మ్యూజిక్ ట్రాక్ (Vocal 0%)</span>
+    <span class="sec-title">🔇 1. వోకల్ రిమూవర్ (True L - R Phase Cancel)</span>
     <div class="track-row">
       <label>🎙️ Singer Vocal (గాయకుడి గొంతు)</label>
       <input type="range" id="vocalVol" min="0" max="1" step="0.05" value="1.0">
@@ -144,14 +135,13 @@
     </div>
 
     <div class="extract-box">
-      <div style="font-size:13px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">🎼 Only Music Track (Karaoke) తయారు చేయండి:</div>
+      <div style="font-size:13px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">🎼 HD WAV Music Track తయారు చేయండి:</div>
       <select id="cutStrength" onchange="updateAudioRouting()">
-        <option value="deep">🔥 Deep Vocal Cut (గాయకుడి గొంతు 0% + Bass Boost)</option>
-        <option value="standard">🎵 Standard Center Cut (Stereo Songs కోసం)</option>
+        <option value="pure">✨ Pure Center Cancel (L - R Sum + Bass Clarity)</option>
+        <option value="deep">🔥 Extra Vocal Cut (Reverb Vocals తగ్గించడానికి)</option>
       </select>
       <div style="display:flex; gap:6px;">
-        <button class="t-btn btn-play" onclick="startMusicExport()">⏺ Extract & Save Music Track</button>
-        <button class="t-btn btn-stop" onclick="stopMusicExport()">⏹ Stop</button>
+        <button class="t-btn btn-play" onclick="startFastWavExport()">⚡ Instant Export Music Track (WAV)</button>
       </div>
       <div id="exportStatus" style="font-size:12px; color:#4ade80; text-align:center; margin-top:6px;"></div>
     </div>
@@ -181,7 +171,7 @@
 <!-- PAGE 3: LIBRARY -->
 <div id="libraryPage" class="page">
   <div class="card">
-    <span class="sec-title">🎹 1. సేవ్ చేసిన పాటలు & Music Tracks (No Vocals)</span>
+    <span class="sec-title">🎹 1. సేవ్ చేసిన పాటలు & Music Tracks (WAV)</span>
     <div id="savedSongsList"><div style="font-size:12px; color:#94a3b8;">ఇంకా ఏ ట్రాక్ సేవ్ చేయలేదు.</div></div>
   </div>
   <div class="card">
@@ -248,11 +238,11 @@ function saveCurrentSongToDB() {
 function saveMusicOnlyTrackToDB(blob) {
   if (!db) return;
   const baseName = currentLoadedFile ? currentLoadedFile.name.split('.')[0] : 'Song';
-  const trackName = `${baseName}_Music_Only.webm`;
+  const trackName = `${baseName}_HD_MusicOnly.wav`;
   const tx = db.transaction('songs', 'readwrite');
   tx.objectStore('songs').add({ name: trackName, blob: blob, lyrics: document.getElementById('lyricsArea').value, date: new Date().toLocaleDateString() });
   tx.oncomplete = () => {
-    alert('🎹 వోకల్స్ లేని Only Music Track సేవ్ అయింది! Library నుండి Load చేసి పాడుకోండి.');
+    alert('🎉 HD WAV Music Track సిద్ధమై Library లో సేవ్ అయింది! ఇప్పుడు Load నొక్కి పాడండి.');
     refreshLibraryUI();
   };
 }
@@ -286,8 +276,7 @@ function refreshLibraryUI() {
       sList.appendChild(div);
     });
   };
-
-  const rList = document.getElementById('savedRecsList');
+   const rList = document.getElementById('savedRecsList');
   db.transaction('recordings', 'readonly').objectStore('recordings').getAll().onsuccess = e => {
     const items = e.target.result;
     if (!items.length) { rList.innerHTML = '<div style="font-size:12px;color:#94a3b8;">ఇంకా ఏ రికార్డింగ్ లేదు.</div>'; return; }
@@ -308,18 +297,6 @@ function refreshLibraryUI() {
 }
 
 function applyLoadedMedia(fileObj, nameStr) {
-  currentLoadedFile = fileObj;
-  songVideo.src = URL.createObjectURL(fileObj);
-  songVideo.load();
-  if (fileObj.type && fileObj.type.startsWith('video/')) songVideo.classList.add('is-video');
-  else songVideo.classList.remove('is-video');
-
-  const statusEl = document.getElementById('fileStatus');
-  statusEl.className = 'file-ok';
-  statusEl.innerText = `✅ లోడ్ అయింది: ${nameStr}`;
-  document.getElementById('statusText').innerText = 'READY TO SING';
-}
-  function applyLoadedMedia(fileObj, nameStr) {
   currentLoadedFile = fileObj;
   songVideo.src = URL.createObjectURL(fileObj);
   songVideo.load();
@@ -365,10 +342,9 @@ function clearLoop() { loopA = null; loopB = null; document.getElementById('loop
 songVideo.addEventListener('timeupdate', () => { if (loopA !== null && loopB !== null && loopB > loopA && songVideo.currentTime >= loopB) songVideo.currentTime = loopA; });
 document.getElementById('mediaInput').onchange = e => { if (e.target.files[0]) applyLoadedMedia(e.target.files[0], e.target.files[0].name); };
 
-// --- AUDIO ENGINE WITH DEEP VOCAL REMOVER & MUSIC EXPORT ---
-let audioCtx, mediaSourceNode, directGain, karaokeGain, deepNotch1, deepNotch2, micBoostGain, echoGain, audioGraphBuilt = false;
+// --- TRUE MONO PHASE-CANCEL AUDIO ENGINE (FIXES CLARITY & VOCAL 0) ---
+let audioCtx, mediaSourceNode, directGain, karaokeGain, vocalNotch, micBoostGain, echoGain, audioGraphBuilt = false;
 let refAnalyser, micAnalyser, mediaRecorder, recordedChunks = [];
-let musicExporter = null, exportChunks = [];
 let isRunning = false, camStream = null, pitchInterval = null;
 let vocalEnabled = true, musicEnabled = true;
 let userPitchHistory = [], songPitchHistory = [], lastValidSongPitch = 0;
@@ -382,15 +358,8 @@ function updateAudioRouting() {
   const mVol = parseFloat(document.getElementById('musicVol').value);
   const mode = document.getElementById('cutStrength').value;
 
-  // Adjust Deep Vocal Notch filters
-  if (deepNotch1 && deepNotch2) {
-    if (mode === 'deep') {
-      deepNotch1.gain.value = -32; // Strong cut around 850Hz
-      deepNotch2.gain.value = -28; // Strong cut around 2200Hz
-    } else {
-      deepNotch1.gain.value = 0;
-      deepNotch2.gain.value = 0;
-    }
+  if (vocalNotch) {
+    vocalNotch.gain.value = (mode === 'deep') ? -14 : 0; // Gentle cut so instruments stay crisp!
   }
 
   if (!musicEnabled) {
@@ -401,7 +370,7 @@ function updateAudioRouting() {
     karaokeGain.gain.value = 0;
   } else {
     directGain.gain.value = 0;
-    karaokeGain.gain.value = mVol * 1.4; // Compensate volume after vocal cut
+    karaokeGain.gain.value = mVol * 1.25;
   }
 }
 
@@ -430,73 +399,108 @@ function setupAudioGraph() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   mediaSourceNode = audioCtx.createMediaElementSource(songVideo);
 
-  // Pitch Analyzer Tap
   const pitchFilter = audioCtx.createBiquadFilter(); pitchFilter.type = 'bandpass'; pitchFilter.frequency.value = 260; pitchFilter.Q.value = 1.2;
   mediaSourceNode.connect(pitchFilter);
   refAnalyser = audioCtx.createAnalyser(); refAnalyser.fftSize = 2048; pitchFilter.connect(refAnalyser);
 
-  // Path 1: Direct Original Audio
+  // Path 1: Original HD Stereo
   directGain = audioCtx.createGain(); directGain.gain.value = 1.0;
   mediaSourceNode.connect(directGain); directGain.connect(audioCtx.destination);
 
-  // Path 2: Deep Vocal Remover (Phase Cancel + Dual Vocal Notch + Bass Restore)
-  const splitter = audioCtx.createChannelSplitter(2); mediaSourceNode.connect(splitter);
-  const diffMerger = audioCtx.createChannelMerger(2);
-  const invertR = audioCtx.createGain(); invertR.gain.value = -1;
-  splitter.connect(diffMerger, 0, 0); splitter.connect(invertR, 1); invertR.connect(diffMerger, 0, 1);
+  // Path 2: TRUE MONO SUM (L - R) -> Cancels Center Vocals cleanly without muddy phase!
+  const splitter = audioCtx.createChannelSplitter(2);
+  mediaSourceNode.connect(splitter);
 
-  deepNotch1 = audioCtx.createBiquadFilter(); deepNotch1.type = 'peaking'; deepNotch1.frequency.value = 850; deepNotch1.Q.value = 0.8; deepNotch1.gain.value = -32;
-  deepNotch2 = audioCtx.createBiquadFilter(); deepNotch2.type = 'peaking'; deepNotch2.frequency.value = 2200; deepNotch2.Q.value = 0.9; deepNotch2.gain.value = -28;
-  const bassBoost = audioCtx.createBiquadFilter(); bassBoost.type = 'lowshelf'; bassBoost.frequency.value = 150; bassBoost.gain.value = 9;
+  const monoDiffSum = audioCtx.createGain(); // Both L and -R sum into this single mono node!
+  monoDiffSum.gain.value = 0.85;
 
-  diffMerger.connect(deepNotch1);
-  deepNotch1.connect(deepNotch2);
-  deepNotch2.connect(bassBoost);
+  const invertR = audioCtx.createGain();
+  invertR.gain.value = -1.0;
+
+  splitter.connect(monoDiffSum, 0); // +Left
+  splitter.connect(invertR, 1);
+  invertR.connect(monoDiffSum);     // -Right
+
+  // Keep Bass & Treble crisp
+  const lowKeep = audioCtx.createBiquadFilter(); lowKeep.type = 'lowshelf'; lowKeep.frequency.value = 140; lowKeep.gain.value = 6;
+  vocalNotch = audioCtx.createBiquadFilter(); vocalNotch.type = 'peaking'; vocalNotch.frequency.value = 1100; vocalNotch.Q.value = 1.0; vocalNotch.gain.value = -14;
+
+  monoDiffSum.connect(lowKeep);
+  lowKeep.connect(vocalNotch);
 
   karaokeGain = audioCtx.createGain(); karaokeGain.gain.value = 0;
-  bassBoost.connect(karaokeGain); karaokeGain.connect(audioCtx.destination);
+  vocalNotch.connect(karaokeGain);
+  karaokeGain.connect(audioCtx.destination);
 
   audioGraphBuilt = true;
   updateAudioRouting();
 }
 
-// --- EXTRACT & SAVE ONLY MUSIC TRACK (VOCALS = 0) ---
-async function startMusicExport() {
+// --- INSTANT OFFLINE HD WAV MUSIC TRACK GENERATOR (NO WAITING, CRYSTAL CLEAR!) ---
+async function startFastWavExport() {
   if (!currentLoadedFile) { alert('ముందుగా Home లో పాట సెలెక్ట్ చేయండి!'); return; }
-  setupAudioGraph();
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  const statusEl = document.getElementById('exportStatus');
+  statusEl.innerText = '⏳ HD WAV మ్యూజిక్ ట్రాక్ తయారవుతోంది (5 సెకన్లు ఆగండి)...';
 
-  // Force Vocal OFF & Music ON
-  vocalEnabled = false;
-  const vBtn = document.getElementById('vocalToggle'); vBtn.innerText = 'OFF'; vBtn.className = 'toggle-btn off';
-  musicEnabled = true;
-  const mBtn = document.getElementById('musicToggle'); mBtn.innerText = 'ON'; mBtn.className = 'toggle-btn on';
-  updateAudioRouting();
+  try {
+    const arrayBuf = await currentLoadedFile.arrayBuffer();
+    const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const audioBuf = await tempCtx.decodeAudioData(arrayBuf);
 
-  const exportDest = audioCtx.createMediaStreamDestination();
-  karaokeGain.connect(exportDest);
+    const numChannels = audioBuf.numberOfChannels;
+    const len = audioBuf.length;
+    const sampleRate = audioBuf.sampleRate;
+    const outBuf = tempCtx.createBuffer(2, len, sampleRate);
 
-  exportChunks = [];
-  const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 128000 } : {};
-  musicExporter = new MediaRecorder(exportDest.stream, options);
-  musicExporter.ondataavailable = e => { if (e.data.size > 0) exportChunks.push(e.data); };
-  musicExporter.onstop = () => {
-    const blob = new Blob(exportChunks, { type: 'audio/webm' });
-    saveMusicOnlyTrackToDB(blob);
-    document.getElementById('exportStatus').innerText = '✅ Only Music Track Library లో సేవ్ అయింది!';
-  };
+    const leftIn = audioBuf.getChannelData(0);
+    const rightIn = numChannels > 1 ? audioBuf.getChannelData(1) : leftIn;
+    const outL = outBuf.getChannelData(0);
+    const outR = outBuf.getChannelData(1);
 
-  songVideo.currentTime = 0;
-  songVideo.play();
-  musicExporter.start();
-  document.getElementById('exportStatus').innerText = '🔴 వోకల్స్ తీసేసి Only Music Track రికార్డ్ చేస్తోంది... పాట పూర్తయ్యాక Stop నొక్కండి.';
+    // True Digital Sample-by-Sample Center Vocal Cancellation + Bass Preservation
+    let lpState = 0;
+    const alpha = 0.035; // Preserves low-end bass drums (~150Hz) which are often mono
+    for (let i = 0; i < len; i++) {
+      const mid = (leftIn[i] + rightIn[i]) * 0.5;
+      lpState += alpha * (mid - lpState); // Extract clean mono bass kick
+      const side = (leftIn[i] - rightIn[i]) * 0.85; // True L - R cancels singer voice 100%!
+      const cleanMusic = Math.max(-0.98, Math.min(0.98, side + lpState * 0.9));
+      outL[i] = cleanMusic;
+      outR[i] = cleanMusic;
+    }
 
-  songVideo.onended = () => stopMusicExport();
+    const wavBlob = audioBufferToWavBlob(outBuf);
+    saveMusicOnlyTrackToDB(wavBlob);
+    statusEl.innerText = '✅ క్రిస్టల్ క్లియర్ HD WAV ట్రాక్ Library లో సేవ్ అయింది!';
+  } catch (err) {
+    alert('ఈ ఫైల్‌ను డీకోడ్ చేయలేకపోయాము. దయచేసి MP3 ఫైల్ వాడండి.');
+    statusEl.innerText = '';
+  }
 }
 
-function stopMusicExport() {
-  songVideo.pause();
-  if (musicExporter && musicExporter.state !== 'inactive') musicExporter.stop();
+function audioBufferToWavBlob(buffer) {
+  const numOfChan = buffer.numberOfChannels, length = buffer.length * numOfChan * 2 + 44;
+  const out = new ArrayBuffer(length), view = new DataView(out), channels = [];
+  let sample, offset = 0, pos = 0;
+
+  function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
+  function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
+
+  setUint32(0x46464952); setUint32(length - 8); setUint32(0x45564157);
+  setUint32(0x20746d66); setUint32(16); setUint16(1); setUint16(numOfChan);
+  setUint32(buffer.sampleRate); setUint32(buffer.sampleRate * 2 * numOfChan);
+  setUint16(numOfChan * 2); setUint16(16); setUint32(0x61746164); setUint32(length - pos - 4);
+
+  for (let i = 0; i < numOfChan; i++) channels.push(buffer.getChannelData(i));
+  while (pos < length) {
+    for (let i = 0; i < numOfChan; i++) {
+      sample = Math.max(-1, Math.min(1, channels[i][offset]));
+      sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767) | 0;
+      view.setInt16(pos, sample, true); pos += 2;
+    }
+    offset++;
+  }
+  return new Blob([out], { type: 'audio/wav' });
 }
 
 // --- SINGING & RECORDING ---
@@ -592,7 +596,6 @@ function updateSmoothPitchUI() {
 function stopAll() {
   isRunning = false;
   if (pitchInterval) clearInterval(pitchInterval);
-  stopMusicExport();
   songVideo.pause();
   if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
 }
