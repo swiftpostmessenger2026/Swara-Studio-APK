@@ -10,7 +10,7 @@
   .app-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid #1e293b; margin-bottom: 10px; gap: 6px; }
   .app-header h2 { margin: 0; font-size: 18px; color: #38bdf8; }
   .top-nav { display: flex; gap: 6px; margin-bottom: 12px; }
-  .nav-pill { flex: 1; padding: 10px 6px; border: 1px solid #334155; border-radius: 10px; background: #111827; color: #cbd5e1; font-size: 12px; font-weight: bold; cursor: pointer; text-align: center; }
+  .nav-pill { flex: 1; padding: 11px 6px; border: 1px solid #334155; border-radius: 10px; background: #111827; color: #cbd5e1; font-size: 12px; font-weight: bold; cursor: pointer; text-align: center; }
   .nav-pill.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
   .back-bar { display: flex; align-items: center; justify-content: space-between; background: #1e293b; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; }
   .back-btn { background: #334155; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
@@ -85,7 +85,7 @@
   <div class="card">
     <video id="songVideo" controls playsinline></video>
     <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
-      <input type="file" id="mediaInput" accept="audio/*,video/*" style="font-size:12px; color:#cbd5e1; max-width:205px;">
+      <input type="file" id="mediaInput" accept="audio/*,video/*" onchange="handleFileSelect(this)" style="font-size:12px; color:#cbd5e1; max-width:205px;">
       <button class="sm-btn" style="background:#0284c7;" onclick="saveCurrentSongToDB()">💾 Save</button>
     </div>
     <div id="fileStatus">❌ పాట సెలెక్ట్ చేయండి</div>
@@ -122,12 +122,12 @@
     <span class="sec-title">🔇 1. ప్రొఫెషనల్ FFT వోకల్ రిమూవర్ (Vocal 0%)</span>
     <div class="track-row">
       <label>🎙️ Live Singer Vocal</label>
-      <input type="range" id="vocalVol" min="0" max="1" step="0.05" value="1.0">
+      <input type="range" id="vocalVol" min="0" max="1" step="0.05" value="1.0" oninput="updateAudioRouting()">
       <button id="vocalToggle" class="toggle-btn on" onclick="toggleTrack('vocal')">ON</button>
     </div>
     <div class="track-row">
       <label>🎹 Live Music Track</label>
-      <input type="range" id="musicVol" min="0" max="1" step="0.05" value="1.0">
+      <input type="range" id="musicVol" min="0" max="1" step="0.05" value="1.0" oninput="updateAudioRouting()">
       <button id="musicToggle" class="toggle-btn on" onclick="toggleTrack('music')">ON</button>
     </div>
 
@@ -146,12 +146,12 @@
     <span class="sec-title">🎤 2. మైక్ వాల్యూమ్, ఎకో & లూప్</span>
     <div class="track-row">
       <label>🎤 My Mic Boost</label>
-      <input type="range" id="micBoostVol" min="0.8" max="2.0" step="0.1" value="1.3">
+      <input type="range" id="micBoostVol" min="0.8" max="2.0" step="0.1" value="1.3" oninput="if(micBoostGain) micBoostGain.gain.value=parseFloat(this.value)">
       <span style="font-size:11px; color:#38bdf8; min-width:54px; text-align:center;">Boost</span>
     </div>
     <div class="track-row">
       <label>✨ Studio Echo</label>
-      <input type="range" id="echoVol" min="0" max="0.45" step="0.05" value="0">
+      <input type="range" id="echoVol" min="0" max="0.45" step="0.05" value="0" oninput="if(echoGain) echoGain.gain.value=parseFloat(this.value)">
       <span style="font-size:11px; color:#38bdf8; min-width:54px; text-align:center;">Echo</span>
     </div>
     <div class="learn-bar">
@@ -180,6 +180,505 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script>
+var currentLoadedFile = null;
+var db = null;
+var currentFontSize = 18;
+var autoScrollEnabled = false;
+var scrollTimer = null;
+var speedRates = [1.0, 0.85, 0.75, 1.15];
+var speedIdx = 0;
+var loopA = null;
+var loopB = null;
+
+function openPage(pageId) {
+  var pages = document.querySelectorAll('.page');
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+  var pills = document.querySelectorAll('.nav-pill');
+  for (var j = 0; j < pills.length; j++) pills[j].classList.remove('active');
+
+  document.getElementById(pageId).classList.add('active');
+  if (pageId === 'homePage') document.getElementById('navHome').classList.add('active');
+  if (pageId === 'mixerPage') document.getElementById('navMixer').classList.add('active');
+  if (pageId === 'libraryPage') {
+    document.getElementById('navLib').classList.add('active');
+    refreshLibraryUI();
+  }
+}
+
+function handleFileSelect(input) {
+  if (input.files && input.files[0]) {
+    applyLoadedMedia(input.files[0], input.files[0].name);
+  }
+}
+
+function applyLoadedMedia(fileObj, nameStr) {
+  currentLoadedFile = fileObj;
+  var vid = document.getElementById('songVideo');
+  vid.src = URL.createObjectURL(fileObj);
+  vid.load();
+  if (fileObj.type && fileObj.type.indexOf('video/') === 0) vid.classList.add('is-video');
+  else vid.classList.remove('is-video');
+
+  var st = document.getElementById('fileStatus');
+  st.className = 'file-ok';
+  st.innerText = '✅ లోడ్ అయింది: ' + nameStr;
+  document.getElementById('statusText').innerText = 'READY TO SING';
+}
+
+function changeFontSize(delta) {
+  currentFontSize = Math.max(14, Math.min(28, currentFontSize + delta));
+  document.getElementById('lyricsArea').style.fontSize = currentFontSize + 'px';
+}
+
+function toggleAutoScroll() {
+  autoScrollEnabled = !autoScrollEnabled;
+  var btn = document.getElementById('autoScrollBtn');
+  btn.innerText = autoScrollEnabled ? '⏬ Scroll: ON' : '⏬ Scroll: OFF';
+  btn.style.background = autoScrollEnabled ? '#16a34a' : '#334155';
+  var vid = document.getElementById('songVideo');
+  if (autoScrollEnabled) {
+    scrollTimer = setInterval(function() {
+      if (!vid.paused) document.getElementById('lyricsArea').scrollTop += 1;
+    }, 120);
+  } else {
+    clearInterval(scrollTimer);
+  }
+}
+
+function seekSong(sec) {
+  var vid = document.getElementById('songVideo');
+  if (vid.src) vid.currentTime = Math.max(0, vid.currentTime + sec);
+}
+
+var dbReq = indexedDB.open('SwaraStudioDB', 2);
+dbReq.onupgradeneeded = function(e) {
+  db = e.target.result;
+  if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
+  if (!db.objectStoreNames.contains('recordings')) db.createObjectStore('recordings', { keyPath: 'id', autoIncrement: true });
+};
+dbReq.onsuccess = function(e) {
+  db = e.target.result;
+  refreshLibraryUI();
+};
+ function saveCurrentSongToDB() {
+  if (!currentLoadedFile || !db) { alert('ముందుగా పాట సెలెక్ట్ చేయండి!'); return; }
+  var tx = db.transaction('songs', 'readwrite');
+  tx.objectStore('songs').add({
+    name: currentLoadedFile.name,
+    blob: currentLoadedFile,
+    lyrics: document.getElementById('lyricsArea').value,
+    date: new Date().toLocaleDateString()
+  });
+  tx.oncomplete = function() {
+    alert('✅ పాట + లిరిక్స్ Library లో సేవ్ అయ్యాయి!');
+    refreshLibraryUI();
+  };
+}
+
+function triggerDirectDownload(blob, fileName) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function saveMusicOnlyTrackToDB(blob) {
+  var baseName = currentLoadedFile ? currentLoadedFile.name.replace(/\.[^/.]+$/, '') : 'Song';
+  var trackName = baseName + '_0PercentVocal.wav';
+  triggerDirectDownload(blob, trackName);
+  if (!db) return;
+  var tx = db.transaction('songs', 'readwrite');
+  tx.objectStore('songs').add({
+    name: trackName,
+    blob: blob,
+    lyrics: document.getElementById('lyricsArea').value,
+    date: new Date().toLocaleDateString()
+  });
+  tx.oncomplete = function() {
+    alert('✅ 0% Vocal Music Track మీ Downloads ఫోల్డర్ మరియు Library లో సేవ్ అయింది!');
+    refreshLibraryUI();
+  };
+}
+
+function saveRecordingToDB(blob) {
+  if (!db) return;
+  var title = currentLoadedFile ? currentLoadedFile.name.replace(/\.[^/.]+$/, '') : 'My_Song';
+  var recName = title + '_' + Date.now() + '.webm';
+  var tx = db.transaction('recordings', 'readwrite');
+  tx.objectStore('recordings').add({ name: recName, blob: blob, date: new Date().toLocaleDateString() });
+  tx.oncomplete = function() {
+    alert('🎉 మీరు పాడిన పాట Library లో సేవ్ అయింది!');
+    refreshLibraryUI();
+  };
+}
+
+function refreshLibraryUI() {
+  if (!db) return;
+  var sList = document.getElementById('savedSongsList');
+  db.transaction('songs', 'readonly').objectStore('songs').getAll().onsuccess = function(e) {
+    var items = e.target.result;
+    if (!items.length) { sList.innerHTML = '<div style="font-size:12px;color:#94a3b8;">ఇంకా ఏ ట్రాక్ సేవ్ చేయలేదు.</div>'; return; }
+    sList.innerHTML = '';
+    items.reverse().forEach(function(item) {
+      var url = URL.createObjectURL(item.blob);
+      var div = document.createElement('div');
+      div.className = 'lib-item';
+      div.innerHTML = '<div class="lib-info"><div class="lib-title">🎵 ' + item.name + '</div><div class="lib-meta">' + item.date + '</div></div>' +
+        '<div style="display:flex;gap:5px;">' +
+        '<button class="sm-btn" style="background:#16a34a;" onclick="loadSongFromDB(' + item.id + ')">▶ Load</button>' +
+        '<a class="sm-btn" style="background:#0284c7;" href="' + url + '" download="' + item.name + '">⬇</a>' +
+        '<button class="sm-btn" style="background:#dc2626;" onclick="deleteItem(\'songs\', ' + item.id + ')">🗑️</button></div>';
+      sList.appendChild(div);
+    });
+  };
+
+  var rList = document.getElementById('savedRecsList');
+  db.transaction('recordings', 'readonly').objectStore('recordings').getAll().onsuccess = function(e) {
+    var items = e.target.result;
+    if (!items.length) { rList.innerHTML = '<div style="font-size:12px;color:#94a3b8;">ఇంకా ఏ రికార్డింగ్ లేదు.</div>'; return; }
+    rList.innerHTML = '';
+    items.reverse().forEach(function(item) {
+      var url = URL.createObjectURL(item.blob);
+      var div = document.createElement('div');
+      div.className = 'lib-item';
+      div.innerHTML = '<div class="lib-info"><div class="lib-title">🎙️ ' + item.name + '</div><div class="lib-meta">' + item.date + '</div></div>' +
+        '<div style="display:flex;gap:5px;">' +
+        '<button class="sm-btn" style="background:#0284c7;" onclick="playRecording(\'' + url + '\')">▶</button>' +
+        '<a class="sm-btn" style="background:#16a34a;" href="' + url + '" download="' + item.name + '">⬇</a>' +
+        '<button class="sm-btn" style="background:#dc2626;" onclick="deleteItem(\'recordings\', ' + item.id + ')">🗑️</button></div>';
+      rList.appendChild(div);
+    });
+  };
+}
+
+function loadSongFromDB(id) {
+  db.transaction('songs', 'readonly').objectStore('songs').get(id).onsuccess = function(e) {
+    var item = e.target.result;
+    if (item) {
+      applyLoadedMedia(item.blob, item.name);
+      if (item.lyrics) document.getElementById('lyricsArea').value = item.lyrics;
+      openPage('homePage');
+    }
+  };
+}
+
+function playRecording(url) {
+  var player = document.getElementById('recPreviewPlayer');
+  player.style.display = 'block';
+  player.src = url;
+  player.play();
+}
+
+function deleteItem(store, id) {
+  var tx = db.transaction(store, 'readwrite');
+  tx.objectStore(store).delete(id);
+  tx.oncomplete = refreshLibraryUI;
+}
+
+function cycleSpeed() {
+  var vid = document.getElementById('songVideo');
+  speedIdx = (speedIdx + 1) % speedRates.length;
+  vid.playbackRate = speedRates[speedIdx];
+  document.getElementById('speedBtn').innerText = '🐢 Speed: ' + speedRates[speedIdx] + 'x';
+}
+
+function setLoopPoint(pt) {
+  var vid = document.getElementById('songVideo');
+  if (pt === 'A') {
+    loopA = vid.currentTime;
+    document.getElementById('loopABtn').classList.add('active-loop');
+    document.getElementById('loopABtn').innerText = '🔁 A: ' + Math.floor(loopA) + 's';
+  } else {
+    loopB = vid.currentTime;
+    document.getElementById('loopBBtn').classList.add('active-loop');
+    document.getElementById('loopBBtn').innerText = '🔁 B: ' + Math.floor(loopB) + 's';
+  }
+}
+
+function clearLoop() {
+  loopA = null;
+  loopB = null;
+  document.getElementById('loopABtn').classList.remove('active-loop');
+  document.getElementById('loopBBtn').classList.remove('active-loop');
+  document.getElementById('loopABtn').innerText = '🔁 Loop A';
+  document.getElementById('loopBBtn').innerText = '🔁 Loop B';
+}
+
+document.getElementById('songVideo').addEventListener('timeupdate', function() {
+  if (loopA !== null && loopB !== null && loopB > loopA && this.currentTime >= loopB) {
+    this.currentTime = loopA;
+  }
+});
+
+// --- FFT SPECTRAL VOCAL REMOVER ---
+function fft1024(re, im, invert) {
+  var n = 1024;
+  for (var i = 1, j = 0; i < n; i++) {
+    var bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      var tmpRe = re[i]; re[i] = re[j]; re[j] = tmpRe;
+      var tmpIm = im[i]; im[i] = im[j]; im[j] = tmpIm;
+    }
+  }
+  for (var len = 2; len <= n; len <<= 1) {
+    var ang = (2 * Math.PI / len) * (invert ? -1 : 1);
+    var wlenRe = Math.cos(ang), wlenIm = Math.sin(ang);
+    for (var i = 0; i < n; i += len) {
+      var wRe = 1, wIm = 0;
+      for (var j = 0; j < len / 2; j++) {
+        var uRe = re[i + j], uIm = im[i + j];
+        var vRe = re[i + j + len / 2] * wRe - im[i + j + len / 2] * wIm;
+        var vIm = re[i + j + len / 2] * wIm + im[i + j + len / 2] * wRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + len / 2] = uRe - vRe; im[i + j + len / 2] = uIm - vIm;
+        var nextWRe = wRe * wlenRe - wIm * wlenIm;
+        wIm = wRe * wlenIm + wIm * wlenRe; wRe = nextWRe;
+      }
+    }
+  }
+  if (invert) {
+    for (var i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+}
+
+async function startSpectralWavExport() {
+  if (!currentLoadedFile) { alert('ముందుగా Home లో పాట సెలెక్ట్ చేయండి!'); return; }
+  var statusEl = document.getElementById('exportStatus');
+  var mode = document.getElementById('cutStrength').value;
+  statusEl.innerText = '⏳ FFT Spectral Engine వోకల్స్ 0% చేస్తోంది (దయచేసి ఆగండి)...';
+  await new Promise(function(r) { setTimeout(r, 80); });
+
+  try {
+    var arrayBuf = await currentLoadedFile.arrayBuffer();
+    var tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var audioBuf = await tempCtx.decodeAudioData(arrayBuf);
+    var numChannels = audioBuf.numberOfChannels, len = audioBuf.length, sampleRate = audioBuf.sampleRate;
+    var leftIn = audioBuf.getChannelData(0), rightIn = numChannels > 1 ? audioBuf.getChannelData(1) : leftIn;
+    var outBuf = tempCtx.createBuffer(2, len, sampleRate);
+    var outL = outBuf.getChannelData(0), outR = outBuf.getChannelData(1);
+
+    var N = 1024, hop = 256, win = new Float32Array(N);
+    for (var i = 0; i < N; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
+    var lRe = new Float32Array(N), lIm = new Float32Array(N), rRe = new Float32Array(N), rIm = new Float32Array(N);
+    var binHz = sampleRate / N, subBassBin = Math.floor(75 / binHz), vocalLowBin = Math.floor(85 / binHz), vocalHighBin = Math.floor(6500 / binHz);
+    var powerExp = (mode === 'extreme') ? 3.5 : 1.8;
+
+    for (var pos = 0; pos + N < len; pos += hop) {
+      for (var i = 0; i < N; i++) { lRe[i] = leftIn[pos + i] * win[i]; lIm[i] = 0; rRe[i] = rightIn[pos + i] * win[i]; rIm[i] = 0; }
+      fft1024(lRe, lIm, false); fft1024(rRe, rIm, false);
+
+      for (var k = 0; k <= N / 2; k++) {
+        var symK = (k === 0 || k === N / 2) ? k : (N - k);
+        if (k <= subBassBin) {
+          var mRe = (lRe[k] + rRe[k]) * 0.5, mIm = (lIm[k] + rIm[k]) * 0.5;
+          lRe[k] = mRe; lIm[k] = mIm; rRe[k] = mRe; rIm[k] = mIm;
+        } else if (k >= vocalLowBin && k <= vocalHighBin) {
+          var dRe = lRe[k] - rRe[k], dIm = lIm[k] - rIm[k];
+          var sRe = lRe[k] + rRe[k], sIm = lIm[k] + rIm[k];
+          var sideMag = Math.hypot(dRe, dIm), midMag = Math.hypot(sRe, sIm);
+          var mask = Math.pow(sideMag / (sideMag + midMag + 1e-7), powerExp);
+          var cRe = dRe * 0.75 * mask, cIm = dIm * 0.75 * mask;
+          lRe[k] = cRe; lIm[k] = cIm; rRe[k] = -cRe; rIm[k] = -cIm;
+        } else {
+          var dRe = (lRe[k] - rRe[k]) * 0.6, dIm = (lIm[k] - rIm[k]) * 0.6;
+          lRe[k] = dRe; lIm[k] = dIm; rRe[k] = -dRe; rIm[k] = -dIm;
+        }
+        if (symK !== k) { lRe[symK] = lRe[k]; lIm[symK] = -lIm[k]; rRe[symK] = rRe[k]; rIm[symK] = -rIm[k]; }
+      }
+      fft1024(lRe, lIm, true); fft1024(rRe, rIm, true);
+      for (var i = 0; i < N; i++) { outL[pos + i] += (lRe[i] * win[i]) / 1.5; outR[pos + i] += (rRe[i] * win[i]) / 1.5; }
+    }
+
+    var maxPeak = 0.01;
+    for (var i = 0; i < len; i++) { var p = Math.max(Math.abs(outL[i]), Math.abs(outR[i])); if (p > maxPeak) maxPeak = p; }
+    var normGain = Math.min(2.8, 0.94 / maxPeak);
+    for (var i = 0; i < len; i++) { outL[i] = Math.max(-0.98, Math.min(0.98, outL[i] * normGain)); outR[i] = Math.max(-0.98, Math.min(0.98, outR[i] * normGain)); }
+
+    saveMusicOnlyTrackToDB(audioBufferToWavBlob(outBuf));
+    statusEl.innerText = '✅ 0% Vocal ట్రాక్ తయారైంది! Downloads & Library లో సేవ్ అయింది.';
+  } catch (err) {
+    alert('ఈ ఫైల్‌ను ప్రాసెస్ చేయలేకపోయాము. దయచేసి MP3 ఫైల్ వాడండి.');
+    statusEl.innerText = '';
+  }
+}
+
+function audioBufferToWavBlob(buffer) {
+  var numOfChan = buffer.numberOfChannels, length = buffer.length * numOfChan * 2 + 44;
+  var out = new ArrayBuffer(length), view = new DataView(out), channels = [];
+  var sample, offset = 0, pos = 0;
+  function setUint16(d) { view.setUint16(pos, d, true); pos += 2; }
+  function setUint32(d) { view.setUint32(pos, d, true); pos += 4; }
+  setUint32(0x46464952); setUint32(length - 8); setUint32(0x45564157);
+  setUint32(0x20746d66); setUint32(16); setUint16(1); setUint16(numOfChan);
+  setUint32(buffer.sampleRate); setUint32(buffer.sampleRate * 2 * numOfChan);
+  setUint16(numOfChan * 2); setUint16(16); setUint32(0x61746164); setUint32(length - pos - 4);
+  for (var i = 0; i < numOfChan; i++) channels.push(buffer.getChannelData(i));
+  while (pos < length) {
+    for (var i = 0; i < numOfChan; i++) {
+      sample = Math.max(-1, Math.min(1, channels[i][offset]));
+      sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767) | 0;
+      view.setInt16(pos, sample, true); pos += 2;
+    }
+    offset++;
+  }
+  return new Blob([out], { type: 'audio/wav' });
+}
+
+// --- REALTIME AUDIO & PITCH ---
+var audioCtx, mediaSourceNode, directGain, karaokeGain, micBoostGain, echoGain, audioGraphBuilt = false;
+var refAnalyser, micAnalyser, mediaRecorder, recordedChunks = [], isRunning = false, camStream = null, pitchInterval = null;
+var vocalEnabled = true, musicEnabled = true, userPitchHistory = [], songPitchHistory = [], lastValidSongPitch = 0;
+
+var swaraNames = ['స (Sa)', 'రి1 (Ri1)', 'రి2 (Ri2)', 'గ1 (Ga1)', 'గ2 (Ga2)', 'మ1 (Ma1)', 'మ2 (Ma2)', 'ప (Pa)', 'ద1 (Dha1)', 'ద2 (Dha2)', 'ని1 (Ni1)', 'ని2 (Ni2)'];
+function freqToSwara(freq) { if (freq <= 0) return '--'; return swaraNames[((Math.round(12 * Math.log2(freq / 261.63)) % 12) + 12) % 12]; }
+
+function updateAudioRouting() {
+  if (!audioGraphBuilt) return;
+  var vVol = parseFloat(document.getElementById('vocalVol').value), mVol = parseFloat(document.getElementById('musicVol').value);
+  if (!musicEnabled) { directGain.gain.value = 0; karaokeGain.gain.value = 0; }
+  else if (vocalEnabled) { directGain.gain.value = Math.max(vVol, mVol); karaokeGain.gain.value = 0; }
+  else { directGain.gain.value = 0; karaokeGain.gain.value = mVol * 1.4; }
+}
+
+function toggleTrack(type) {
+  if (type === 'vocal') {
+    vocalEnabled = !vocalEnabled;
+    var b = document.getElementById('vocalToggle');
+    b.innerText = vocalEnabled ? 'ON' : 'OFF'; b.className = 'toggle-btn ' + (vocalEnabled ? 'on' : 'off');
+  } else {
+    musicEnabled = !musicEnabled;
+    var b = document.getElementById('musicToggle');
+    b.innerText = musicEnabled ? 'ON' : 'OFF'; b.className = 'toggle-btn ' + (musicEnabled ? 'on' : 'off');
+  }
+  updateAudioRouting();
+}
+
+function setupAudioGraph() {
+  if (audioGraphBuilt) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  var vid = document.getElementById('songVideo');
+  mediaSourceNode = audioCtx.createMediaElementSource(vid);
+  var pitchFilter = audioCtx.createBiquadFilter(); pitchFilter.type = 'bandpass'; pitchFilter.frequency.value = 260; pitchFilter.Q.value = 1.2;
+  mediaSourceNode.connect(pitchFilter);
+  refAnalyser = audioCtx.createAnalyser(); refAnalyser.fftSize = 2048; pitchFilter.connect(refAnalyser);
+
+  directGain = audioCtx.createGain(); directGain.gain.value = 1.0;
+  mediaSourceNode.connect(directGain); directGain.connect(audioCtx.destination);
+
+  var splitter = audioCtx.createChannelSplitter(2); mediaSourceNode.connect(splitter);
+  var monoDiffSum = audioCtx.createGain(); monoDiffSum.gain.value = 0.9;
+  var invertR = audioCtx.createGain(); invertR.gain.value = -1.0;
+  splitter.connect(monoDiffSum, 0); splitter.connect(invertR, 1); invertR.connect(monoDiffSum);
+  var hpCut = audioCtx.createBiquadFilter(); hpCut.type = 'highpass'; hpCut.frequency.value = 85;
+  monoDiffSum.connect(hpCut);
+
+  karaokeGain = audioCtx.createGain(); karaokeGain.gain.value = 0;
+  hpCut.connect(karaokeGain); karaokeGain.connect(audioCtx.destination);
+  audioGraphBuilt = true; updateAudioRouting();
+}
+
+function prepareSession(recordMode) {
+  if (!currentLoadedFile) { alert('ముందుగా పాట సెలెక్ట్ చేయండి!'); return; }
+  if (!recordMode) { startSession(false); return; }
+  var overlay = document.getElementById('countdownOverlay'), numEl = document.getElementById('countdownNum');
+  var count = 3; numEl.innerText = count; overlay.style.display = 'flex';
+  var timer = setInterval(function() {
+    count--;
+    if (count > 0) numEl.innerText = count;
+    else { clearInterval(timer); overlay.style.display = 'none'; startSession(true); }
+  }, 850);
+}
+
+async function startSession(recordMode) {
+  setupAudioGraph();
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  if (!camStream) camStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  var micSource = audioCtx.createMediaStreamSource(camStream);
+
+  var highPass = audioCtx.createBiquadFilter(); highPass.type = 'highpass'; highPass.frequency.value = 85;
+  var presenceBoost = audioCtx.createBiquadFilter(); presenceBoost.type = 'peaking'; presenceBoost.frequency.value = 3200; presenceBoost.Q.value = 1.0; presenceBoost.gain.value = 5.5;
+  var compressor = audioCtx.createDynamicsCompressor(); compressor.threshold.value = -24; compressor.ratio.value = 4;
+  micBoostGain = audioCtx.createGain(); micBoostGain.gain.value = parseFloat(document.getElementById('micBoostVol').value);
+
+  micSource.connect(highPass); highPass.connect(presenceBoost); presenceBoost.connect(compressor); compressor.connect(micBoostGain);
+  micAnalyser = audioCtx.createAnalyser(); micAnalyser.fftSize = 2048; micBoostGain.connect(micAnalyser);
+
+  var delay = audioCtx.createDelay(); delay.delayTime.value = 0.2;
+  var feedback = audioCtx.createGain(); feedback.gain.value = 0.25;
+  echoGain = audioCtx.createGain(); echoGain.gain.value = parseFloat(document.getElementById('echoVol').value);
+  micBoostGain.connect(delay); delay.connect(feedback); feedback.connect(delay); delay.connect(echoGain);
+
+  if (recordMode) {
+    var mixDest = audioCtx.createMediaStreamDestination();
+    directGain.connect(mixDest); karaokeGain.connect(mixDest); micBoostGain.connect(mixDest); echoGain.connect(mixDest);
+    recordedChunks = [];
+    var options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 128000 } : {};
+    mediaRecorder = new MediaRecorder(mixDest.stream, options);
+    mediaRecorder.ondataavailable = function(e) { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = function() { saveRecordingToDB(new Blob(recordedChunks, { type: 'audio/webm' })); };
+    mediaRecorder.start();
+  }
+
+  isRunning = true;
+  var vid = document.getElementById('songVideo');
+  if (vid.paused) vid.play();
+  if (pitchInterval) clearInterval(pitchInterval);
+  pitchInterval = setInterval(updateSmoothPitchUI, 180);
+}
+
+function detectPitch(buf, sr) {
+  var SIZE = buf.length, rms = 0;
+  for (var i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / SIZE) < 0.025) return -1;
+  var c = new Array(SIZE).fill(0);
+  for (var i = 0; i < SIZE; i++) for (var j = 0; j < SIZE - i; j++) c[i] += buf[j] * buf[j + i];
+  var d = 0; while (c[d] > c[d + 1]) d++;
+  var maxval = -1, maxpos = -1;
+  for (var i = d; i < SIZE; i++) if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+  if (maxpos <= 0) return -1;
+  var f = sr / maxpos; return (f >= 85 && f <= 850) ? f : -1;
+}
+
+function getSmoothed(arr, val) {
+  if (val <= 0) return -1;
+  arr.push(val); if (arr.length > 6) arr.shift();
+  var sorted = arr.slice().sort(function(a, b) { return a - b; });
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+function updateSmoothPitchUI() {
+  if (!isRunning || !micAnalyser || !refAnalyser) return;
+  var micBuf = new Float32Array(micAnalyser.fftSize), refBuf = new Float32Array(refAnalyser.fftSize);
+  micAnalyser.getFloatTimeDomainData(micBuf); refAnalyser.getFloatTimeDomainData(refBuf);
+  var uRaw = getSmoothed(userPitchHistory, detectPitch(micBuf, audioCtx.sampleRate));
+  var sRaw = getSmoothed(songPitchHistory, detectPitch(refBuf, audioCtx.sampleRate));
+  if (sRaw > 0) lastValidSongPitch = sRaw;
+
+  var status = document.getElementById('statusText'), swaraLbl = document.getElementById('swaraLabel'), needle = document.getElementById('pitchNeedle');
+  if (uRaw > 0 && lastValidSongPitch > 0) {
+    var u = uRaw, s = lastValidSongPitch;
+    while (u < s * 0.7) u *= 2; while (u > s * 1.4) u /= 2;
+    var diff = u - s;
+    needle.style.left = Math.max(5, Math.min(95, 50 + (diff * 0.8))) + '%';
+    swaraLbl.innerText = 'పాట: ' + freqToSwara(s) + ' | మీ గొంతు: ' + freqToSwara(u);
+    if (Math.abs(diff) <= 18) { status.innerText = '✅ MATCHING (సరిపోయింది)'; status.style.color = '#4ade80'; }
+    else if (diff < -18) { status.innerText = '🔻 LOW (స్వరం పెంచండి)'; status.style.color = '#fb923c'; }
+    else { status.innerText = '🔺 HIGH (స్వరం తగ్గించండి)'; status.style.color = '#facc15'; }
+  }
+}
+
+function stopAll() {
+  isRunning = false;
+  if (pitchInterval) clearInterval(pitchInterval);
+  document.getElementById('songVideo').pause();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+}
+</script>
 </body>
 </html>
