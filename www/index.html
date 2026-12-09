@@ -463,11 +463,12 @@ async function startSpectralWavExport() {
     var outBuf = tempCtx.createBuffer(2, len, sampleRate);
     var outL = outBuf.getChannelData(0), outR = outBuf.getChannelData(1);
 
-    var N = 1024, hop = 256, win = new Float32Array(N);
+        var N = 1024, hop = 256, win = new Float32Array(N);
     for (var i = 0; i < N; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
     var lRe = new Float32Array(N), lIm = new Float32Array(N), rRe = new Float32Array(N), rIm = new Float32Array(N);
-    var binHz = sampleRate / N, subBassBin = Math.floor(75 / binHz), vocalLowBin = Math.floor(85 / binHz), vocalHighBin = Math.floor(6500 / binHz);
-    var powerExp = (mode === 'extreme') ? 3.5 : 1.8;
+
+    var binHz = sampleRate / N, bassCutBin = Math.floor(210 / binHz), vocalLowBin = Math.floor(215 / binHz), vocalHighBin = Math.floor(4000 / binHz);
+    var softFloor = (mode === 'extreme') ? 0.05 : 0.18;
 
     for (var pos = 0; pos + N < len; pos += hop) {
       for (var i = 0; i < N; i++) { lRe[i] = leftIn[pos + i] * win[i]; lIm[i] = 0; rRe[i] = rightIn[pos + i] * win[i]; rIm[i] = 0; }
@@ -475,19 +476,21 @@ async function startSpectralWavExport() {
 
       for (var k = 0; k <= N / 2; k++) {
         var symK = (k === 0 || k === N / 2) ? k : (N - k);
-        if (k <= subBassBin) {
-          var mRe = (lRe[k] + rRe[k]) * 0.5, mIm = (lIm[k] + rIm[k]) * 0.5;
+        if (k <= bassCutBin) {
+          var mRe = (lRe[k] + rRe[k]) * 0.55, mIm = (lIm[k] + rIm[k]) * 0.55;
           lRe[k] = mRe; lIm[k] = mIm; rRe[k] = mRe; rIm[k] = mIm;
         } else if (k >= vocalLowBin && k <= vocalHighBin) {
           var dRe = lRe[k] - rRe[k], dIm = lIm[k] - rIm[k];
           var sRe = lRe[k] + rRe[k], sIm = lIm[k] + rIm[k];
-          var sideMag = Math.hypot(dRe, dIm), midMag = Math.hypot(sRe, sIm);
-          var mask = Math.pow(sideMag / (sideMag + midMag + 1e-7), powerExp);
-          var cRe = dRe * 0.75 * mask, cIm = dIm * 0.75 * mask;
-          lRe[k] = cRe; lIm[k] = cIm; rRe[k] = -cRe; rIm[k] = -cIm;
+          var sideEnergy = dRe * dRe + dIm * dIm, midEnergy = sRe * sRe + sIm * sIm;
+          var wiener = sideEnergy / (sideEnergy + midEnergy + 1e-9);
+          var mask = softFloor + (1.0 - softFloor) * Math.pow(wiener, 1.15);
+          var outBinRe = dRe * 1.25 * mask, outBinIm = dIm * 1.25 * mask;
+          lRe[k] = outBinRe; lIm[k] = outBinIm; rRe[k] = outBinRe; rIm[k] = outBinIm;
         } else {
-          var dRe = (lRe[k] - rRe[k]) * 0.6, dIm = (lIm[k] - rIm[k]) * 0.6;
-          lRe[k] = dRe; lIm[k] = dIm; rRe[k] = -dRe; rIm[k] = -dIm;
+          var hiRe = (lRe[k] - rRe[k]) * 0.75 + (lRe[k] + rRe[k]) * 0.15;
+          var hiIm = (lIm[k] - rIm[k]) * 0.75 + (lIm[k] + rIm[k]) * 0.15;
+          lRe[k] = hiRe; lIm[k] = hiIm; rRe[k] = hiRe; rIm[k] = hiIm;
         }
         if (symK !== k) { lRe[symK] = lRe[k]; lIm[symK] = -lIm[k]; rRe[symK] = rRe[k]; rIm[symK] = -rIm[k]; }
       }
@@ -496,12 +499,15 @@ async function startSpectralWavExport() {
     }
 
     var maxPeak = 0.01;
-    for (var i = 0; i < len; i++) { var p = Math.max(Math.abs(outL[i]), Math.abs(outR[i])); if (p > maxPeak) maxPeak = p; }
-    var normGain = Math.min(2.8, 0.94 / maxPeak);
-    for (var i = 0; i < len; i++) { outL[i] = Math.max(-0.98, Math.min(0.98, outL[i] * normGain)); outR[i] = Math.max(-0.98, Math.min(0.98, outR[i] * normGain)); }
+    for (var i = 0; i < len; i++) { var p = Math.abs(outL[i]); if (p > maxPeak) maxPeak = p; }
+    var normGain = Math.min(4.8, 0.96 / maxPeak);
+    for (var i = 0; i < len; i++) {
+      var s = Math.tanh(outL[i] * normGain * 1.15);
+      outL[i] = s; outR[i] = s;
+    }
 
     saveMusicOnlyTrackToDB(audioBufferToWavBlob(outBuf));
-    statusEl.innerText = '✅ 0% Vocal ట్రాక్ తయారైంది! Downloads & Library లో సేవ్ అయింది.';
+    statusEl.innerText = '✅ HD 0% Vocal ట్రాక్ సిద్ధమైంది! Downloads & Library లో సేవ్ అయింది.';
   } catch (err) {
     alert('ఈ ఫైల్‌ను ప్రాసెస్ చేయలేకపోయాము. దయచేసి MP3 ఫైల్ వాడండి.');
     statusEl.innerText = '';
